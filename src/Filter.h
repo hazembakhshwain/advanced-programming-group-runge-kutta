@@ -16,7 +16,7 @@ public:
     static void applyGreyscale(Image &img);
 
     // Threshold filter
-    static void applyThreshold(Image &img, int threshold);
+    static void applyThreshold(Image &img, int threshold, const std::string& type);
     static unsigned char computeLuminance(unsigned char r, unsigned char g, unsigned char b);
 
     // Brightness adjustment

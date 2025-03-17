@@ -195,3 +195,10 @@ void Image::convertToRGBFromHSL() {
         data[index + 2] = static_cast<unsigned char>((b + m) * 255);
     }
 }
+
+#include <cstring> // For memset
+
+Image::Image(int width, int height, int channels)
+    : width(width), height(height), channels(channels) {
+    data = new unsigned char[width * height * channels](); // Initialize with zeros
+}

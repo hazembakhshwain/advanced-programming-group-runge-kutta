@@ -22,6 +22,8 @@ public:
     void convertToHSL();
     void convertToRGBFromHSL();
 
+    Image(int width, int height, int channels); // New constructor
+
 private:
     int width;
     int height;

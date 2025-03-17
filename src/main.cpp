@@ -143,10 +143,10 @@ int main(int argc, char* argv[]) {
         Filter::applySaltPepperNoise(img, saltPepperAmount);
         std::cout << "Applied salt & pepper noise (" << saltPepperAmount << ").\n";
     }
-    // if (applyThreshold) {
-    //     Filter::applyThreshold(img, thresholdValue, thresholdType);
-    //     std::cout << "Applied threshold (" << thresholdValue << ", " << thresholdType << ").\n";
-    // }
+    if (applyThreshold) {
+        Filter::applyThreshold(img, thresholdValue, thresholdType);
+        std::cout << "Applied threshold (" << thresholdValue << ", " << thresholdType << ").\n";
+    }
 
     img.save(outputFile);
     std::cout << "Processed image saved to " << outputFile << std::endl;
