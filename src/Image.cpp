@@ -22,7 +22,7 @@ Image::Image(const std::string &filename) {
 
 Image::~Image() {
     if (data) {
-        std::cout << "Freeing Image data at " << static_cast<void*>(data) << std::endl;
+        // std::cout << "Freeing Image data at " << static_cast<void*>(data) << std::endl;
         stbi_image_free(data);
         data = nullptr; // Prevent double free
     }
@@ -42,9 +42,9 @@ unsigned char* Image::getData() const {
 
 void Image::setData(unsigned char *newData) {
     if (data && data != newData) { // Avoid freeing the same pointer
-        std::cout << "Warning: Overwriting existing Image data at " 
-                  << static_cast<void*>(data) << " with new data at "
-                  << static_cast<void*>(newData) << std::endl;
+        // std::cout << "Warning: Overwriting existing Image data at " 
+        //           << static_cast<void*>(data) << " with new data at "
+        //           << static_cast<void*>(newData) << std::endl;
         delete[] data;
     }
     data = newData;

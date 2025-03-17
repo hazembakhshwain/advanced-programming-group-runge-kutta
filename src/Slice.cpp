@@ -23,7 +23,7 @@ std::unique_ptr<Image> Slice::extractXY(const Volume& volume, int zIndex) {
             }
         }
     }
-    std::cout << "Finished extracting XY slice." << std::endl;
+    // std::cout << "Finished extracting XY slice." << std::endl;
     return slice;
 }
 
@@ -48,7 +48,7 @@ std::unique_ptr<Image> Slice::extractXZ(const Volume& volume, int yIndex) {
             }
         }
     }
-    std::cout << "Finished extracting XZ slice." << std::endl;
+    // std::cout << "Finished extracting XZ slice." << std::endl;
     return slice;
 }
 
@@ -73,6 +73,6 @@ std::unique_ptr<Image> Slice::extractYZ(const Volume& volume, int xIndex) {
             }
         }
     }
-    std::cout << "Finished extracting YZ slice." << std::endl;
+    // std::cout << "Finished extracting YZ slice." << std::endl;
     return slice;
 }
