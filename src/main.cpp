@@ -32,6 +32,7 @@ int main(int argc, char* argv[]) {
     bool applyBrightness = false;
     int thresholdValue = -1;
     int brightnessValue = 0;
+    bool applySharpen = false;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -56,6 +57,8 @@ int main(int argc, char* argv[]) {
                 std::cerr << "Error: Missing brightness value.\n";
                 return 1;
             }
+        } else if (arg == "-p" || arg == "--sharpen") {
+            applySharpen = true;
         } else {
             outputFile = arg;  // Last argument should be output filename
         }
@@ -83,9 +86,15 @@ int main(int argc, char* argv[]) {
         Filter::applyThreshold(img, thresholdValue);
     }
 
+    // Apply Filters to aadjust brightness
     if (applyBrightness) {
         std::cout << "Applying brightness filter with value " << brightnessValue << "...\n";
         Filter::applyBrightness(img, brightnessValue);
+    }
+
+    // Allpy Convolution filter for sharpening
+    if (applySharpen) {
+        Filter::applySharpening(img);
     }
 
     // Save the modified image

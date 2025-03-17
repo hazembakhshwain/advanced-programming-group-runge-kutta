@@ -87,3 +87,66 @@ void Filter::applyBrightness(Image& img, int brightnessOffset) {
         data[i] = static_cast<unsigned char>(std::max(0, std::min(255, new_value)));
     }
 }
+
+
+// ====== Convolutional FILTER for Image Sharpening ======
+void Filter::applySharpening(Image& img) {
+    unsigned char* data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    // Copy origin data
+    std::vector<unsigned char> newData(data, data + width * height * channels);
+
+    // 3¡Á3 convolution kernel
+    const int kernel[3][3] = {
+        {  0, -1,  0 },
+        { -1,  4, -1 },
+        {  0, -1,  0 }
+    };
+
+    // For all pixels, except eage pixels
+    for (int y = 1; y < height - 1; ++y) {
+        // Calculate the start address of each row in advance and use continuous memory to reduce repeated calculations
+        unsigned char* prevRow = data + (y - 1) * width * channels;
+        unsigned char* currRow = data + y * width * channels;
+        unsigned char* nextRow = data + (y + 1) * width * channels;
+        unsigned char* newRow = newData.data() + y * width * channels;
+
+        for (int x = 1; x < width - 1; ++x) {
+            int pixelIndex = x * channels;
+            // For each channel
+            for (int c = 0; c < channels; ++c) {
+                // Only 3 channels for RGBA
+                if (channels == 4 && c == 3) continue;
+
+                int sum = 0;
+                // Forward line
+                sum += prevRow[(x - 1) * channels + c] * kernel[0][0];
+                sum += prevRow[x * channels + c] * kernel[0][1];
+                sum += prevRow[(x + 1) * channels + c] * kernel[0][2];
+                // Current line
+                sum += currRow[(x - 1) * channels + c] * kernel[1][0];
+                sum += currRow[x * channels + c] * kernel[1][1];
+                sum += currRow[(x + 1) * channels + c] * kernel[1][2];
+                // Next line
+                sum += nextRow[(x - 1) * channels + c] * kernel[2][0];
+                sum += nextRow[x * channels + c] * kernel[2][1];
+                sum += nextRow[(x + 1) * channels + c] * kernel[2][2];
+
+                newRow[pixelIndex + c] = static_cast<unsigned char>(std::clamp(sum, 0, 255));
+            }
+            // RGBA, copy another channel
+            if (channels == 4) {
+                newRow[pixelIndex + 3] = currRow[pixelIndex + 3];
+            }
+        }
+    }
+
+    // Copy back
+    std::copy(newData.begin(), newData.end(), data);
+}
+
+
+
