@@ -120,7 +120,6 @@ void Filter::applySharpening(Image& img) {
             for (int c = 0; c < channels; ++c) {
                 // Only 3 channels for RGBA
                 if (channels == 4 && c == 3) continue;
-
                 int sum = 0;
                 // Forward line
                 sum += prevRow[(x - 1) * channels + c] * kernel[0][0];
@@ -143,7 +142,6 @@ void Filter::applySharpening(Image& img) {
             }
         }
     }
-
     // Copy back
     std::copy(newData.begin(), newData.end(), data);
 }
