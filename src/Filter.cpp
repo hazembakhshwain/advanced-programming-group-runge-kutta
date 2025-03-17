@@ -32,3 +32,21 @@ void Filter::applyGreyscale(Image &img) {
         }
     }
 }
+
+
+void Filter::applyBrightness(Image& img, int brightnessOffset) {
+    unsigned char* data = img.getData();
+
+    // Get image's width, height, channels
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    for (int i = 0; i < width * height * channels; ++i) {
+        int new_value = data[i] + brightnessOffset;
+
+        // Pixel value should in range 0-255
+        data[i] = static_cast<unsigned char>(std::max(0, std::min(255, new_value)));
+    }
+}
+
