@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     }
 
     std::string inputFile, outputFile;
-    // default
+    // default 
     bool applyGreyscale = false;
     int brightnessOffset = 0;
 
