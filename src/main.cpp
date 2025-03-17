@@ -1,7 +1,24 @@
+// ./build/APImageFilters -i Images/tienshan.png -g output.png  // A minimal example file showing how to include the stb image headers,
+// and how to read and write image files using these headers.
+//
+// Compilation with (e.g.): g++-14 main.cpp -o main
+//
+// Written by T.M. Davison (2023-25)
+
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
 #include <iostream>
-#include <string>
+
 #include "Image.h"
 #include "Filter.h"
+// #include "Volume.h"
+// #include "Projection.h"
+// #include "Slice.h"
+
+#include <string>
 
 int main(int argc, char* argv[]) {
     if (argc < 4) {
