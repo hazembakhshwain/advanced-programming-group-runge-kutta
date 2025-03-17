@@ -1,9 +1,12 @@
+
 #include "Filter.h"
 #include <iostream>
 #include <algorithm>  // For std::max and std::min
 #include <cstdlib>    // For rand()
 #include <cstring>    // For memcpy
 #include <cmath>      // For math functions
+#include <vector>     // For Median Blur
+
 
 Filter::Filter() {}
 Filter::~Filter() {}
@@ -205,4 +208,76 @@ void Filter::applyBoxBlur(Image& img, int kernelSize) {
     // Copy the blurred data back to the original image
     std::memcpy(data, tempData, width * height * channels);
     delete[] tempData;
+}
+
+// ====== MEDIAN BLUR FILTER ======
+
+void Filter::applyMedianBlur(Image &img, int kernelSize) {
+    //this function applies a median filter to the image
+    //parameters:
+    //  img: the image to be processed
+    //  kernelSize: the size of the kernel (must be positive)   
+    //returns:
+    //  void
+    
+    // check kernel size
+    if (kernelSize < 1) {
+        std::cerr << "Error: Kernel size must be positive." << std::endl;
+        return;
+    }
+    // if kernel size is even, adjust to next odd number
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+    int half = kernelSize / 2;
+
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    unsigned char* inputData = img.getData();
+
+    if (!inputData) {
+        std::cerr << "Error: No image data available for median blur." << std::endl;
+        return;
+    }
+
+    // copy the original data
+    std::vector<unsigned char> newData(width * height * channels, 0);
+
+    // use a sliding window to apply median filter
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            // for each channel
+            for (int c = 0; c < channels; ++c) {
+                std::vector<unsigned char> neighborhood;
+
+                // collect the pixel values in the neighborhood
+                for (int ky = -half; ky <= half; ++ky) {
+                    for (int kx = -half; kx <= half; ++kx) {
+                        int nx = x + kx;
+                        int ny = y + ky;
+
+                        // check if the pixel is within the image boundaries
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                            int idx = (ny * width + nx) * channels + c;
+                            neighborhood.push_back(inputData[idx]);
+                        }
+                    }
+                }
+                // sort the neighborhood values
+                std::sort(neighborhood.begin(), neighborhood.end());
+                int medianIndex = neighborhood.size() / 2;
+                unsigned char medianValue = neighborhood[medianIndex];
+
+                int index = (y * width + x) * channels + c;
+                newData[index] = medianValue;
+            }
+        }
+    }
+
+    // copy the new data back to the image
+    for (size_t i = 0; i < newData.size(); ++i) {
+        inputData[i] = newData[i];
+    }
 }

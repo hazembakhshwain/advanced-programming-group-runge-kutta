@@ -6,7 +6,7 @@
 
 class Filter {
 public:
-    // Constructor & Destructor (if needed in future expansions)
+    // Constructor & Destructor
     Filter();
     ~Filter();
 
@@ -25,6 +25,9 @@ public:
 
     // Box Blur filter
     static void applyBoxBlur(Image& img, int kernelSize);
+
+    // Median Blur filter
+    static void applyMedianBlur(Image &img, int kernelSize);
 
 private:
     // Helper function to compute the average for box blur
