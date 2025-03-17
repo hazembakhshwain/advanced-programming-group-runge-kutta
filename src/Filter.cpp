@@ -32,3 +32,43 @@ void Filter::applyGreyscale(Image &img) {
         }
     }
 }
+
+#include "Filter.h"
+#include <iostream>
+
+unsigned char Filter::computeLuminance(unsigned char r, unsigned char g, unsigned char b) {
+    return static_cast<unsigned char>(0.2126 * r + 0.7152 * g + 0.0722 * b);
+}
+
+void Filter::applyThreshold(Image &img, int threshold) {
+    if (threshold < 0 || threshold > 255) {
+        std::cerr << "Error: Threshold value must be between 0 and 255.\n";
+        return;
+    }
+
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    if (channels == 1) {  // Grayscale image
+        for (int i = 0; i < width * height; ++i) {
+            data[i] = (data[i] < threshold) ? 0 : 255;
+        }
+    } else if (channels == 3 || channels == 4) {  // RGB(A) image
+        for (int i = 0; i < width * height; ++i) {
+            int index = i * channels;
+            unsigned char r = data[index];
+            unsigned char g = data[index + 1];
+            unsigned char b = data[index + 2];
+
+            unsigned char intensity = computeLuminance(r, g, b);
+            data[index] = data[index + 1] = data[index + 2] = (intensity < threshold) ? 0 : 255;
+
+            // Preserve alpha channel if present
+            if (channels == 4) {
+                data[index + 3] = data[index + 3];
+            }
+        }
+    }
+}

@@ -19,15 +19,16 @@
 // #include "Slice.h"
 
 #include <string>
-
 int main(int argc, char* argv[]) {
     if (argc < 4) {
-        std::cerr << "Usage: " << argv[0] << " -i <input_image> -g <output_image>\n";
+        std::cerr << "Usage: " << argv[0] << " -i <input_image> [-g] [-t <threshold>] <output_image>\n";
         return 1;
     }
 
     std::string inputFile, outputFile;
     bool applyGreyscale = false;
+    bool applyThreshold = false;
+    int thresholdValue = -1;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -36,8 +37,16 @@ int main(int argc, char* argv[]) {
             inputFile = argv[++i];
         } else if (arg == "-g" || arg == "--greyscale") {
             applyGreyscale = true;
+        } else if (arg == "-t" || arg == "--threshold") {
+            if (i + 1 < argc) {
+                thresholdValue = std::stoi(argv[++i]);
+                applyThreshold = true;
+            } else {
+                std::cerr << "Error: Missing threshold value.\n";
+                return 1;
+            }
         } else {
-            outputFile = arg;  // Last argument should be output file
+            outputFile = arg;  // Last argument should be output filename
         }
     }
 
@@ -52,9 +61,15 @@ int main(int argc, char* argv[]) {
         return 1;  // Image loading failed
     }
 
-    // Apply greyscale filter if specified
+    // Apply filters in sequence
     if (applyGreyscale) {
+        std::cout << "Applying greyscale filter...\n";
         Filter::applyGreyscale(img);
+    }
+
+    if (applyThreshold) {
+        std::cout << "Applying threshold filter with value " << thresholdValue << "...\n";
+        Filter::applyThreshold(img, thresholdValue);
     }
 
     // Save the modified image
