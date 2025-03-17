@@ -129,10 +129,10 @@ int main(int argc, char* argv[]) {
             std::cout << "Applied median blur (" << blurSize << ").\n";
         }
     }
-    // if (applyEdgeDetection) {
-    //     Filter::applyEdgeDetection(img, edgeType);
-    //     std::cout << "Applied edge detection (" << edgeType << ").\n";
-    // }
+    if (applyEdgeDetection) {
+        Filter::applyEdgeDetection(img, edgeType);
+        std::cout << "Applied edge detection (" << edgeType << ").\n";
+    }
     // if (applySharpen) {
     //     Filter::applyLaplacianSharpening(img);
     //     std::cout << "Applied Laplacian sharpening.\n";
