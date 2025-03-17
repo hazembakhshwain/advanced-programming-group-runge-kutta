@@ -10,7 +10,8 @@ public:
     ~Image();
 
     void save(const std::string &filename);
-    unsigned char* getData() const; // Add const here
+    unsigned char* getData() const;
+    void setData(unsigned char *newData);
     int getWidth() const;
     int getHeight() const;
     int getChannels() const;

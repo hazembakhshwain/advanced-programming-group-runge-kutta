@@ -34,6 +34,10 @@ public:
     // Gaussian Blur filter
     static void applyGaussianBlur(Image &img, int kernelSize, float stdev);
 
+    // Edge detection filter
+    static void applyEdgeDetection(Image &img, std::string type);
+
+
 
 private:
     // Helper function to compute the average for box blur

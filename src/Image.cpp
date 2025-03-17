@@ -28,6 +28,11 @@ unsigned char* Image::getData() const {
     return data;
 }
 
+void Image::setData(unsigned char *newData) {
+    data = newData;
+
+}
+
 int Image::getWidth() const {
     return width;
 }
