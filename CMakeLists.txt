@@ -31,6 +31,8 @@ add_executable(APImageFilters
     src/main.cpp
     src/Image.cpp
     src/Filter.cpp
+    src/Volume.cpp
+    src/Slice.cpp
 )
 
 # Enable testing

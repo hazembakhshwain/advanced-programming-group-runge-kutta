@@ -4,16 +4,28 @@
 #include "stb_image.h"
 #include "stb_image_write.h"
 #include <cmath> // Add this for fmod and fabs
+#include <cstring>  // Add this at the top of Volume.cpp
+
 
 Image::Image(const std::string &filename) {
-    data = stbi_load(filename.c_str(), &width, &height, &channels, 0);
-    if (!data) {
+    unsigned char* loadedData = stbi_load(filename.c_str(), &width, &height, &channels, 0);
+    if (!loadedData) {
         std::cerr << "Failed to load image: " << filename << std::endl;
+        data = nullptr;
+        return;
     }
+
+    data = new unsigned char[width * height * channels]; // Allocate memory
+    std::memcpy(data, loadedData, width * height * channels); // Copy loaded data
+    stbi_image_free(loadedData); // Free stb_image memory
 }
 
 Image::~Image() {
-    stbi_image_free(data);
+    if (data) {
+        std::cout << "Freeing Image data at " << static_cast<void*>(data) << std::endl;
+        stbi_image_free(data);
+        data = nullptr; // Prevent double free
+    }
 }
 
 void Image::save(const std::string &filename) {
@@ -29,8 +41,13 @@ unsigned char* Image::getData() const {
 }
 
 void Image::setData(unsigned char *newData) {
+    if (data && data != newData) { // Avoid freeing the same pointer
+        std::cout << "Warning: Overwriting existing Image data at " 
+                  << static_cast<void*>(data) << " with new data at "
+                  << static_cast<void*>(newData) << std::endl;
+        delete[] data;
+    }
     data = newData;
-
 }
 
 int Image::getWidth() const {
