@@ -571,3 +571,73 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
 
     
 }
+
+
+// ====== Convolutional FILTER for Image Sharpening ======
+void Filter::applySharpening(Image& img) {
+    // Get image information
+    unsigned char* data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    // Check the channel£¨1, 3, 4£©
+    if (channels != 1 && channels != 3 && channels != 4) {
+        std::cerr << "Error: Unsupported number of channels (" << channels << "). Sharpening not applicable.\n";
+        return;
+    }
+
+    std::vector<unsigned char> newData(width * height * channels);
+
+    // 3¡Á3 Laplacian Kernel
+    const int kernel[9] = {
+         0, -1,  0,
+        -1,  4, -1,
+         0, -1,  0
+    };
+
+    // Precompute convolution offset indices to avoid inner loops
+    const int offset[9] = {
+        -width - 1, -width, -width + 1,
+        -1,         0,        1,
+         width - 1,  width,  width + 1
+    };
+
+    // Iterate over all pixels
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            int centerIdx = (y * width + x) * channels;
+
+            for (int c = 0; c < channels; ++c) {
+                // Keep Alpha channel
+                if (channels == 4 && c == 3) {
+                    newData[centerIdx + c] = data[centerIdx + c];
+                    continue;
+                }
+
+                int sum = 0;
+
+                // Apply the 3x3 convolution kernel using precomputed offset indices
+                for (int i = 0; i < 9; ++i) {
+                    int neighborX = x + (i % 3 - 1);
+                    int neighborY = y + (i / 3 - 1);
+
+                    // Boundary check to prevent accessing out-of-bounds pixels
+                    if (neighborX >= 0 && neighborX < width && neighborY >= 0 && neighborY < height) {
+                        int neighborIdx = centerIdx + offset[i] * channels + c;
+                        sum += data[neighborIdx] * kernel[i];
+                    }
+                }
+
+                // I_sharp = I_original + G
+                int sharpValue = data[centerIdx + c] + sum;
+
+                // Range in 0-255
+                newData[centerIdx + c] = static_cast<unsigned char>(std::max(0, std::min(255, sharpValue)));
+            }
+        }
+    }
+
+    // Update the original image data
+    std::copy(newData.begin(), newData.end(), data);
+}

@@ -21,6 +21,7 @@ public:
 
     // Brightness adjustment
     static void applyBrightness(Image& img, int brightnessOffset);
+    static void applySharpening(Image& img);
 
     // Salt & Pepper Noise
     static void applySaltPepperNoise(Image &img, float percentage);

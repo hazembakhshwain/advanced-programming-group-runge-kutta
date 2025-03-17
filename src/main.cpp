@@ -86,6 +86,8 @@ int main(int argc, char* argv[]) {
                 thresholdType = argv[++i];
                 applyThreshold = true;
             }
+        } else if (arg == "-p" || arg == "--sharpen") {
+            applySharpen = true;
         } else {
             outputFile = arg;
         }
@@ -133,14 +135,14 @@ int main(int argc, char* argv[]) {
         Filter::applyEdgeDetection(img, edgeType);
         std::cout << "Applied edge detection (" << edgeType << ").\n";
     }
-    // if (applySharpen) {
-    //     Filter::applyLaplacianSharpening(img);
-    //     std::cout << "Applied Laplacian sharpening.\n";
-    // }
-    // if (applySaltPepper) {
-    //     Filter::applySaltPepperNoise(img, saltPepperAmount);
-    //     std::cout << "Applied salt & pepper noise (" << saltPepperAmount << ").\n";
-    // }
+    if (applySharpen) {
+        Filter::applySharpening(img);
+        std::cout << "Applied Laplacian sharpening.\n";
+    }
+    if (applySaltPepper) {
+        Filter::applySaltPepperNoise(img, saltPepperAmount);
+        std::cout << "Applied salt & pepper noise (" << saltPepperAmount << ").\n";
+    }
     // if (applyThreshold) {
     //     Filter::applyThreshold(img, thresholdValue, thresholdType);
     //     std::cout << "Applied threshold (" << thresholdValue << ", " << thresholdType << ").\n";
