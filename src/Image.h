@@ -1,30 +1,31 @@
+// src/Image.h
 #ifndef IMAGE_H
 #define IMAGE_H
 
 #include <string>
-#include <vector>
 
 class Image {
-private:
-    unsigned char *data;
-    int width, height, channels;
-
 public:
     Image(const std::string &filename);
     ~Image();
-    
+
     void save(const std::string &filename);
-    unsigned char* getData();
+    unsigned char* getData() const; // Add const here
     int getWidth() const;
     int getHeight() const;
     int getChannels() const;
     void setChannels(int newChannels);
 
-    // Color conversions
     void convertToHSV();
     void convertToRGBFromHSV();
     void convertToHSL();
     void convertToRGBFromHSL();
+
+private:
+    int width;
+    int height;
+    int channels;
+    unsigned char* data;
 };
 
 #endif
