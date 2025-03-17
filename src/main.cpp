@@ -28,33 +28,36 @@ int main(int argc, char* argv[]) {
 
     std::string inputFile, outputFile;
     bool applyGreyscale = false;
-    bool applyNoise = false;
-    float noiseAmount = 0.05f;
+    char blurType = 0; // 1: Median, 2: Box, 3: Gaussian
+    int blurSize; float blurStdev = 2.0f; // default stddev of 2
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
 
         if (arg == "-i" && i + 1 < argc) {
             inputFile = argv[++i];
-        } else if (arg == "-g" || arg == "--greyscale") {
+        } 
+        /* --------------------Simple Filters--------------------*/
+        else if (arg == "-g" || arg == "--greyscale") {
             applyGreyscale = true;
-        } else if ((arg == "-n" || arg == "--saltpepper") && i + 1 < argc) {
-            applyNoise = true;
-            std::string noiseStr = argv[++i];
-            if (noiseStr.empty() || noiseStr.find_first_of("0123456789") == std::string::npos) {
-                std::cerr << "Noise amount must be a numeric value.\n"; return 1;
-            }
-        
-            // ensure the entered noise amount is valid
-            size_t pos; double tempNoise = std::stod(noiseStr, &pos);
-            if (pos != noiseStr.length()) {
-                std::cerr << "Invalid characters in noise amount.\n"; return 1;
-            } if (tempNoise < 0.0 || tempNoise > 100.0) {
-                std::cerr << "Noise percentage must be between 0 and 100.\n"; return 1;
-            }
-            noiseAmount = tempNoise / 100.0; // convert to percentage
+        } 
+        /* --------------------Convolutional Filters for Image Blur--------------------*/
+        else if (arg == "-r" || arg == "--blur") { // -r <type> <size> [<stdev>]
+            std::string blurArg = argv[++i];  // Convert to std::string for safe comparison
+            if (blurArg == "Median") {
+                blurType = 1;
+            } else if (blurArg == "Box") {
+                blurType = 2;
+            } else if (blurArg == "Gaussian") {
+                blurType = 3;
+                blurSize = std::stoi(argv[++i]);
+                if (i + 2 < argc) blurStdev = std::stof(argv[++i]); // if not provided stdev, default to 2.0
 
-        } else {
+            } else {
+                std::cerr << "Invalid blur type. Must be one of: Median, Box or Gaussian.\n"; return 1;
+            }
+        }    
+        else {
             outputFile = arg;  // Last argument should be output file
         }
     }
@@ -73,8 +76,14 @@ int main(int argc, char* argv[]) {
     // Apply filters is specified
     if (applyGreyscale) {
         Filter::applyGreyscale(img);
-    } else if (applyNoise) {
-        Filter::applySaltPepperNoise(img, noiseAmount);
+    } else if (blurType > 0) {
+        if (blurType == 1) {
+            // Filter::applyMedianBlur(img, blurSize);
+        } else if (blurType == 2) {
+            // Filter::applyBoxBlur(img, blurSize);
+        } else if (blurType == 3) {
+            Filter::applyGaussianBlur(img, blurSize, blurStdev);
+        }
     }
 
     // Save the modified image

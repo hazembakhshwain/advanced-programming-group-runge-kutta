@@ -33,31 +33,60 @@ void Filter::applyGreyscale(Image &img) {
     }
 }
 
-void Filter::applySaltPepperNoise(Image &img, float percentage) {
+void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
 
-    if (channels < 1) {
-        std::cerr << "Error: Image does not have any channels. Noise filter not applied.\n";
+    if (channels < 3) {
+        std::cerr << "Error: Image does not have RGB channels. Gaussian blur not applied.\n";
         return;
     }
 
-    // based on the random chance, change the pixel to black or white
-    // also consider the channels (if more than 3 channels ignore alpha channel)
-    int totalPixels = width * height;
-    int numSaltPepper = static_cast<int>(totalPixels * percentage); // Number of pixels to modify
-
-    for (int i = 0; i < numSaltPepper; i++) {
-        int randIndex = rand() % totalPixels; // Random pixel index
-        int pixelStart = randIndex * channels; // Convert to index in the data array
-
-        float r = static_cast<float>(rand()) / RAND_MAX;
-        unsigned char noiseValue = (r < 0.5) ? 0 : 255; // 50% chance of black or white
-        // Apply noise only to RGB channels (0, 1, 2)
-        for (int j = 0; j < std::min(channels, 3); j++) {
-            data[pixelStart + j] = noiseValue;
+    // create a Gaussian kernel of specified size and standard deviation
+    float kernel[kernelSize][kernelSize];
+    float kernelSum = 0.0f;
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            kernel[x][y] = exp(-0.5 * (pow(x - kernelSize / 2, 2) + pow(y - kernelSize / 2, 2)) / pow(stdev, 2));
+            kernelSum += kernel[x][y];
         }
     }
+    // normalise the Gaussian kernel
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            kernel[x][y] /= kernelSum;
+        }
+    }
+
+    // temporary buffer for output (to avoid overwriting the original data)
+    unsigned char *tempData = new unsigned char[width * height * channels];
+    std::memcpy(tempData, data, width * height * channels);
+
+    // apply the Guassian blur filter with zero-padding
+    for (int x = 0; x < height; ++x) {
+        for (int y = 0; y < width; ++y) {
+            for (int c = 0; c < std::min(channels, 3); ++c) { // each pixel in x,y and each channel
+                float sum = 0;
+                for (int kx = 0; kx < kernelSize; ++kx) { // each element in the kernel
+                    for (int ky = 0; ky < kernelSize; ++ky) {
+                        // if the coordinates are outside the image, the pixel is ignored - equivalent to zero-padding
+                        int pixelX = x + kx - kernelSize / 2;
+                        int pixelY = y + ky - kernelSize / 2;
+                        if (pixelX >= 0 && pixelX < height && pixelY >= 0 && pixelY < width) {
+                            int pixelIndex = (pixelX * width + pixelY) * channels + c;
+                            sum += data[pixelIndex] * kernel[kx][ky];
+                        }
+                    }
+                }
+                // weighted sum: combines neighboring pixel values using Gaussian weights to compute the new pixel value
+                tempData[(x * width + y) * channels + c] = static_cast<unsigned char>(sum);
+            }
+        }
+    }
+
+    // copy the result back to the original image data
+    std::memcpy(data, tempData, width * height * channels);
+    delete[] tempData;
 }
