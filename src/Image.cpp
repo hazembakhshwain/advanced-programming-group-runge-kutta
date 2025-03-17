@@ -1,7 +1,9 @@
+// src/Image.cpp
 #include "Image.h"
 #include <iostream>
 #include "stb_image.h"
 #include "stb_image_write.h"
+#include <cmath> // Add this for fmod and fabs
 
 Image::Image(const std::string &filename) {
     data = stbi_load(filename.c_str(), &width, &height, &channels, 0);
@@ -22,7 +24,7 @@ void Image::save(const std::string &filename) {
     stbi_write_png(filename.c_str(), width, height, channels, data, width * channels);
 }
 
-unsigned char* Image::getData() {
+unsigned char* Image::getData() const {
     return data;
 }
 
@@ -41,10 +43,6 @@ int Image::getChannels() const {
 void Image::setChannels(int newChannels) {
     channels = newChannels;
 }
-
-#include "Image.h"
-#include <iostream>
-#include <cmath>
 
 // Helper functions for min/max
 float min3(float a, float b, float c) { return std::min(a, std::min(b, c)); }
@@ -73,7 +71,7 @@ void Image::convertToHSV() {
             s = delta / maxVal;
 
             if (maxVal == r) {
-                h = 60 * fmod(((g - b) / delta), 6);
+                h = 60 * std::fmod(((g - b) / delta), 6); // Use std::fmod
             } else if (maxVal == g) {
                 h = 60 * (((b - r) / delta) + 2);
             } else {
@@ -104,7 +102,7 @@ void Image::convertToRGBFromHSV() {
         float v = data[index + 2] / 255.0f;
 
         float c = v * s;
-        float x = c * (1 - fabs(fmod(h / 60.0, 2) - 1));
+        float x = c * (1 - std::fabs(std::fmod(h / 60.0, 2) - 1)); // Use std::fabs and std::fmod
         float m = v - c;
 
         float r = 0, g = 0, b = 0;
@@ -145,7 +143,7 @@ void Image::convertToHSL() {
             s = (l > 0.5) ? delta / (2 - maxVal - minVal) : delta / (maxVal + minVal);
 
             if (maxVal == r) {
-                h = 60 * fmod(((g - b) / delta), 6);
+                h = 60 * std::fmod(((g - b) / delta), 6); // Use std::fmod
             } else if (maxVal == g) {
                 h = 60 * (((b - r) / delta) + 2);
             } else {
@@ -174,8 +172,8 @@ void Image::convertToRGBFromHSL() {
         float s = data[index + 1] / 255.0f;
         float l = data[index + 2] / 255.0f;
 
-        float c = (1 - fabs(2 * l - 1)) * s;
-        float x = c * (1 - fabs(fmod(h / 60.0, 2) - 1));
+        float c = (1 - std::fabs(2 * l - 1)) * s; // Use std::fabs
+        float x = c * (1 - std::fabs(std::fmod(h / 60.0, 2) - 1)); // Use std::fabs and std::fmod
         float m = l - c / 2;
 
         float r = 0, g = 0, b = 0;

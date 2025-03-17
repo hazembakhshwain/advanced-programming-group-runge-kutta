@@ -2,15 +2,33 @@
 #define FILTER_H
 
 #include "Image.h"
+#include <iostream>
 
 class Filter {
 public:
+    // Constructor & Destructor (if needed in future expansions)
+    Filter();
+    ~Filter();
+
+    // Greyscale filter
     static void applyGreyscale(Image &img);
+
+    // Threshold filter
     static void applyThreshold(Image &img, int threshold);
     static unsigned char computeLuminance(unsigned char r, unsigned char g, unsigned char b);
+
+    // Brightness adjustment
     static void applyBrightness(Image& img, int brightnessOffset);
+
+    // Salt & Pepper Noise
     static void applySaltPepperNoise(Image &img, float percentage);
 
+    // Box Blur filter
+    static void applyBoxBlur(Image& img, int kernelSize);
+
+private:
+    // Helper function to compute the average for box blur
+    static unsigned char computeBoxBlurAverage(const Image& img, int x, int y, int kernelSize);
 };
 
 #endif

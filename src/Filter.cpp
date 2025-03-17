@@ -2,6 +2,11 @@
 #include <iostream>
 #include <algorithm>  // For std::max and std::min
 #include <cstdlib>    // For rand()
+#include <cstring>    // For memcpy
+#include <cmath>      // For math functions
+
+Filter::Filter() {}
+Filter::~Filter() {}
 
 // ====== GREYSCALE FILTER ======
 void Filter::applyGreyscale(Image &img) {
@@ -116,4 +121,88 @@ void Filter::applySaltPepperNoise(Image &img, float percentage) {
             data[pixelStart + j] = noiseValue;
         }
     }
+}
+
+// ====== BOX BLUR FILTER ======
+unsigned char Filter::computeBoxBlurAverage(const Image& img, int x, int y, int kernelSize) {
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    const unsigned char* data = img.getData(); // Use const pointer since img is const
+
+    int halfKernel = kernelSize / 2;
+    float sum = 0.0f;
+    int count = 0;
+
+    // Iterate over the kernel region
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+            int newX = x + kx;
+            int newY = y + ky;
+
+            // Check bounds to avoid accessing outside the image
+            if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
+                int index = (newY * width + newX) * channels;
+                for (int c = 0; c < channels; ++c) {
+                    sum += data[index + c];
+                }
+                count += channels; // Count the number of values added
+            }
+        }
+    }
+
+    // Return the average, clamped to [0, 255]
+    return static_cast<unsigned char>(std::min(255.0f, std::max(0.0f, sum / count)));
+}
+
+void Filter::applyBoxBlur(Image& img, int kernelSize) {
+    if (kernelSize <= 0 || kernelSize % 2 == 0) {
+        std::cerr << "Error: Kernel size must be a positive odd number.\n";
+        return;
+    }
+
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    unsigned char* data = img.getData();
+
+    // Create a temporary copy of the image data to avoid modifying while processing
+    unsigned char* tempData = new unsigned char[width * height * channels];
+    std::memcpy(tempData, data, width * height * channels);
+
+    int halfKernel = kernelSize / 2;
+
+    // Apply box blur to each channel separately
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            int index = (y * width + x) * channels;
+
+            for (int c = 0; c < channels; ++c) {  // Process each color channel separately
+                float sum = 0.0f;
+                int count = 0;
+
+                // Iterate over the kernel region
+                for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                    for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                        int newX = x + kx;
+                        int newY = y + ky;
+
+                        // Check bounds to avoid accessing outside the image
+                        if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
+                            int neighborIndex = (newY * width + newX) * channels + c;
+                            sum += data[neighborIndex];
+                            count++;
+                        }
+                    }
+                }
+
+                // Store the computed blur value in the tempData array
+                tempData[index + c] = static_cast<unsigned char>(sum / count);
+            }
+        }
+    }
+
+    // Copy the blurred data back to the original image
+    std::memcpy(data, tempData, width * height * channels);
+    delete[] tempData;
 }
