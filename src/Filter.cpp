@@ -36,6 +36,8 @@ void Filter::applyGreyscale(Image &img) {
 
 void Filter::applyBrightness(Image& img, int brightnessOffset) {
     unsigned char* data = img.getData();
+
+    // Get image's width, height, channels
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
