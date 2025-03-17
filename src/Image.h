@@ -15,6 +15,7 @@ public:
     
     void save(const std::string &filename);
     unsigned char* getData();
+    void setData(unsigned char *newData);
     int getWidth() const;
     int getHeight() const;
     int getChannels() const;
