@@ -9,6 +9,7 @@ public:
     static void applyThreshold(Image &img, int threshold);
     static unsigned char computeLuminance(unsigned char r, unsigned char g, unsigned char b);
     static void applyBrightness(Image& img, int brightnessOffset);
+    static void applySaltPepperNoise(Image &img, float percentage);
 
 };
 

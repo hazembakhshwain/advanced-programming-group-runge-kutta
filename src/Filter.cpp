@@ -1,6 +1,7 @@
 #include "Filter.h"
 #include <iostream>
 #include <algorithm>  // For std::max and std::min
+#include <cstdlib>    // For rand()
 
 // ====== GREYSCALE FILTER ======
 void Filter::applyGreyscale(Image &img) {
@@ -74,8 +75,8 @@ void Filter::applyThreshold(Image &img, int threshold) {
 }
 
 // ====== BRIGHTNESS FILTER ======
-void Filter::applyBrightness(Image& img, int brightnessOffset) {
-    unsigned char* data = img.getData();
+void Filter::applyBrightness(Image &img, int brightnessOffset) {
+    unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
@@ -85,5 +86,34 @@ void Filter::applyBrightness(Image& img, int brightnessOffset) {
 
         // Pixel value should be in range 0-255
         data[i] = static_cast<unsigned char>(std::max(0, std::min(255, new_value)));
+    }
+}
+
+// ====== SALT & PEPPER NOISE FILTER ======
+void Filter::applySaltPepperNoise(Image &img, float percentage) {
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    if (channels < 1) {
+        std::cerr << "Error: Image does not have any channels. Noise filter not applied.\n";
+        return;
+    }
+
+    int totalPixels = width * height;
+    int numSaltPepper = static_cast<int>(totalPixels * percentage); // Number of pixels to modify
+
+    for (int i = 0; i < numSaltPepper; i++) {
+        int randIndex = rand() % totalPixels; // Random pixel index
+        int pixelStart = randIndex * channels; // Convert to index in the data array
+
+        float r = static_cast<float>(rand()) / RAND_MAX;
+        unsigned char noiseValue = (r < 0.5) ? 0 : 255; // 50% chance of black or white
+
+        // Apply noise only to RGB channels (0, 1, 2)
+        for (int j = 0; j < std::min(channels, 3); j++) {
+            data[pixelStart + j] = noiseValue;
+        }
     }
 }
