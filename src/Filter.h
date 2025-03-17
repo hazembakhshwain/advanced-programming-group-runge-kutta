@@ -6,6 +6,7 @@
 class Filter {
 public:
     static void applyGreyscale(Image &img);
+    static void applySaltPepperNoise(Image &img, float percentage);
 };
 
 #endif
