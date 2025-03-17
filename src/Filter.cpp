@@ -90,13 +90,91 @@ void Filter::applyBrightness(Image& img, int brightnessOffset) {
 
 
 // ====== Convolutional FILTER for Image Sharpening ======
+//void Filter::applySharpening(Image& img) {
+//    unsigned char* data = img.getData();
+//    int width = img.getWidth();
+//    int height = img.getHeight();
+//    int channels = img.getChannels();
+//
+//    // check channel numbers£¨1, 3, 4£©
+//    if (channels != 1 && channels != 3 && channels != 4) {
+//        std::cerr << "Error: Unsupported number of channels (" << channels << "). Sharpening not applicable.\n";
+//        return;
+//    }
+//
+//    std::vector<unsigned char> newData(width * height * channels);
+//
+//    // 3¡Á3 Laplacian Kernel
+//    const int kernel[3][3] = {
+//        {  0, -1,  0 },
+//        { -1,  4, -1 },
+//        {  0, -1,  0 }
+//    };
+//
+//    int paddedWidth = width + 2;
+//    int paddedHeight = height + 2;
+//    std::vector<unsigned char> paddedData(paddedWidth * paddedHeight * channels);
+//
+//    for (int y = 0; y < paddedHeight; ++y) {
+//        for (int x = 0; x < paddedWidth; ++x) {
+//            int srcY = std::max(0, std::min(height - 1, y - 1));
+//            int srcX = std::max(0, std::min(width - 1, x - 1));
+//            int srcIndex = (srcY * width + srcX) * channels;
+//            int padIndex = (y * paddedWidth + x) * channels;
+//
+//            for (int c = 0; c < channels; ++c) {
+//                paddedData[padIndex + c] = data[srcIndex + c];
+//            }
+//        }
+//    }
+//
+//    // Laplacian£¬add back to original image
+//    for (int y = 1; y < paddedHeight - 1; ++y) {
+//        for (int x = 1; x < paddedWidth - 1; ++x) {
+//            for (int c = 0; c < channels; ++c) {
+//                // RGBA, Alpha keeps same
+//                if (channels == 4 && c == 3) {
+//                    int originalAlpha = paddedData[((y)*paddedWidth + (x)) * channels + 3];
+//                    newData[((y - 1) * width + (x - 1)) * channels + 3] = originalAlpha;
+//                    continue;
+//                }
+//
+//                int sum = 0;
+//
+//                sum += paddedData[((y - 1) * paddedWidth + (x - 1)) * channels + c] * kernel[0][0];
+//                sum += paddedData[((y - 1) * paddedWidth + (x)) * channels + c] * kernel[0][1];
+//                sum += paddedData[((y - 1) * paddedWidth + (x + 1)) * channels + c] * kernel[0][2];
+//
+//                sum += paddedData[((y)*paddedWidth + (x - 1)) * channels + c] * kernel[1][0];
+//                sum += paddedData[((y)*paddedWidth + (x)) * channels + c] * kernel[1][1];
+//                sum += paddedData[((y)*paddedWidth + (x + 1)) * channels + c] * kernel[1][2];
+//
+//                sum += paddedData[((y + 1) * paddedWidth + (x - 1)) * channels + c] * kernel[2][0];
+//                sum += paddedData[((y + 1) * paddedWidth + (x)) * channels + c] * kernel[2][1];
+//                sum += paddedData[((y + 1) * paddedWidth + (x + 1)) * channels + c] * kernel[2][2];
+//
+//                // I_sharp = I_original + G
+//                int originalValue = paddedData[((y)*paddedWidth + (x)) * channels + c];
+//                int sharpValue = originalValue + sum;
+//
+//                // in range 0-255
+//                newData[((y - 1) * width + (x - 1)) * channels + c] = static_cast<unsigned char>(std::clamp(sharpValue, 0, 255));
+//            }
+//        }
+//    }
+//    // Update image
+//    std::copy(newData.begin(), newData.end(), data);
+//}
+
+
 void Filter::applySharpening(Image& img) {
+    // Get image information
     unsigned char* data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
 
-    // check channel numbers£¨1, 3, 4£©
+    // Check the channel£¨1, 3, 4£©
     if (channels != 1 && channels != 3 && channels != 4) {
         std::cerr << "Error: Unsupported number of channels (" << channels << "). Sharpening not applicable.\n";
         return;
@@ -105,67 +183,57 @@ void Filter::applySharpening(Image& img) {
     std::vector<unsigned char> newData(width * height * channels);
 
     // 3¡Á3 Laplacian Kernel
-    const int kernel[3][3] = {
-        {  0, -1,  0 },
-        { -1,  4, -1 },
-        {  0, -1,  0 }
+    const int kernel[9] = {
+         0, -1,  0,
+        -1,  4, -1,
+         0, -1,  0
     };
 
-    int paddedWidth = width + 2;
-    int paddedHeight = height + 2;
-    std::vector<unsigned char> paddedData(paddedWidth * paddedHeight * channels);
+    // Precompute convolution offset indices to avoid inner loops
+    const int offset[9] = {
+        -width - 1, -width, -width + 1,
+        -1,         0,        1,
+         width - 1,  width,  width + 1
+    };
 
-    for (int y = 0; y < paddedHeight; ++y) {
-        for (int x = 0; x < paddedWidth; ++x) {
-            int srcY = std::max(0, std::min(height - 1, y - 1));
-            int srcX = std::max(0, std::min(width - 1, x - 1));
-            int srcIndex = (srcY * width + srcX) * channels;
-            int padIndex = (y * paddedWidth + x) * channels;
+    // Iterate over all pixels
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            int centerIdx = (y * width + x) * channels;
 
             for (int c = 0; c < channels; ++c) {
-                paddedData[padIndex + c] = data[srcIndex + c];
-            }
-        }
-    }
-
-    // Laplacian£¬add back to original image
-    for (int y = 1; y < paddedHeight - 1; ++y) {
-        for (int x = 1; x < paddedWidth - 1; ++x) {
-            for (int c = 0; c < channels; ++c) {
-                // RGBA, Alpha keeps same
+                // Keep Alpha channel
                 if (channels == 4 && c == 3) {
-                    int originalAlpha = paddedData[((y)*paddedWidth + (x)) * channels + 3];
-                    newData[((y - 1) * width + (x - 1)) * channels + 3] = originalAlpha;
+                    newData[centerIdx + c] = data[centerIdx + c];
                     continue;
                 }
 
                 int sum = 0;
 
-                sum += paddedData[((y - 1) * paddedWidth + (x - 1)) * channels + c] * kernel[0][0];
-                sum += paddedData[((y - 1) * paddedWidth + (x)) * channels + c] * kernel[0][1];
-                sum += paddedData[((y - 1) * paddedWidth + (x + 1)) * channels + c] * kernel[0][2];
+                // Apply the 3x3 convolution kernel using precomputed offset indices
+                for (int i = 0; i < 9; ++i) {
+                    int neighborX = x + (i % 3 - 1);
+                    int neighborY = y + (i / 3 - 1);
 
-                sum += paddedData[((y)*paddedWidth + (x - 1)) * channels + c] * kernel[1][0];
-                sum += paddedData[((y)*paddedWidth + (x)) * channels + c] * kernel[1][1];
-                sum += paddedData[((y)*paddedWidth + (x + 1)) * channels + c] * kernel[1][2];
-
-                sum += paddedData[((y + 1) * paddedWidth + (x - 1)) * channels + c] * kernel[2][0];
-                sum += paddedData[((y + 1) * paddedWidth + (x)) * channels + c] * kernel[2][1];
-                sum += paddedData[((y + 1) * paddedWidth + (x + 1)) * channels + c] * kernel[2][2];
+                    // Boundary check to prevent accessing out-of-bounds pixels
+                    if (neighborX >= 0 && neighborX < width && neighborY >= 0 && neighborY < height) {
+                        int neighborIdx = centerIdx + offset[i] * channels + c;
+                        sum += data[neighborIdx] * kernel[i];
+                    }
+                }
 
                 // I_sharp = I_original + G
-                int originalValue = paddedData[((y)*paddedWidth + (x)) * channels + c];
-                int sharpValue = originalValue + sum;
+                int sharpValue = data[centerIdx + c] + sum;
 
-                // in range 0-255
-                newData[((y - 1) * width + (x - 1)) * channels + c] = static_cast<unsigned char>(std::clamp(sharpValue, 0, 255));
+                // Range in 0-255
+                newData[centerIdx + c] = static_cast<unsigned char>(std::max(0, std::min(255, sharpValue)));
             }
         }
     }
-    // Update image
+
+    // Update the original image data
     std::copy(newData.begin(), newData.end(), data);
 }
-
 
 
 
