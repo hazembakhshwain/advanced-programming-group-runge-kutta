@@ -1,6 +1,8 @@
 #include "Filter.h"
 #include <iostream>
+#include <algorithm>  // For std::max and std::min
 
+// ====== GREYSCALE FILTER ======
 void Filter::applyGreyscale(Image &img) {
     unsigned char *data = img.getData();
     int width = img.getWidth();
@@ -33,9 +35,7 @@ void Filter::applyGreyscale(Image &img) {
     }
 }
 
-#include "Filter.h"
-#include <iostream>
-
+// ====== THRESHOLD FILTER ======
 unsigned char Filter::computeLuminance(unsigned char r, unsigned char g, unsigned char b) {
     return static_cast<unsigned char>(0.2126 * r + 0.7152 * g + 0.0722 * b);
 }
@@ -70,5 +70,20 @@ void Filter::applyThreshold(Image &img, int threshold) {
                 data[index + 3] = data[index + 3];
             }
         }
+    }
+}
+
+// ====== BRIGHTNESS FILTER ======
+void Filter::applyBrightness(Image& img, int brightnessOffset) {
+    unsigned char* data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    for (int i = 0; i < width * height * channels; ++i) {
+        int new_value = data[i] + brightnessOffset;
+
+        // Pixel value should be in range 0-255
+        data[i] = static_cast<unsigned char>(std::max(0, std::min(255, new_value)));
     }
 }
