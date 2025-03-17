@@ -1,11 +1,4 @@
-/*
- * @Author: esemsc-tc324 tc324@ic.ac.uk
- * @Date: 2025-03-17 14:53:45
- * @LastEditors: esemsc-tc324 tc324@ic.ac.uk
- * @LastEditTime: 2025-03-17 15:12:41
- * @FilePath: /advanced-programming-group-runge-kutta/src/main.cpp
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
- */
+
 //./build/APImageFilters -i Images/tienshan.png -g output.png  // A minimal example file showing how to include the stb image headers,
 // and how to read and write image files using these headers.
 //
@@ -60,23 +53,23 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // 加载图像
+  
     Image img(inputFile);
     if (!img.getData()) {
-        return 1;  // 图像加载失败
+        return 1;  // 
     }
 
-    // 如果指定了灰度转换，则先进行灰度处理
+   
     if (applyGreyscale) {
         Filter::applyGreyscale(img);
     }
 
-    // 如果指定了中值滤波，则应用中值滤波
+  
     if (applyMedian) {
         Filter::applyMedianBlur(img, kernelSize);
     }
 
-    // 保存处理后的图像
+    
     img.save(outputFile);
     std::cout << "Processed image saved to " << outputFile << std::endl;
 
