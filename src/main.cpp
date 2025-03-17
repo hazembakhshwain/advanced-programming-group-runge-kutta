@@ -1,8 +1,7 @@
 // src/main.cpp
-// A minimal example file showing how to include the stb image headers,
-// and how to read and write image files using these headers.
+// Handles command-line image processing based on specified filters.
 //
-// Compilation with (e.g.): cmake --build build
+// Compilation: cmake --build build
 //
 // Written by T.M. Davison (2023-25), modified for multiple filters by [Your Group Name]
 
@@ -13,78 +12,82 @@
 
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include "Image.h"
 #include "Filter.h"
-// #include "Volume.h"
-// #include "Projection.h"
-// #include "Slice.h"
 
 int main(int argc, char* argv[]) {
     if (argc < 4) {
         std::cerr << "Usage: " << argv[0] 
-                  << " -i <input_image> -o <output_image> [-g] [-t <threshold>] [-b <brightness>] [-n <noise_percentage>] [-x <box_blur_kernel>] [-m <median_blur_kernel>]\n";
-        std::cerr << "  -i: Input image file\n";
-        std::cerr << "  -o: Output image file\n";
-        std::cerr << "  -g: Apply greyscale filter\n";
-        std::cerr << "  -t <threshold>: Apply threshold filter (0-255)\n";
-        std::cerr << "  -b <brightness>: Adjust brightness (-255 to 255)\n";
-        std::cerr << "  -n <noise_percentage>: Add salt & pepper noise (percentage)\n";
-        std::cerr << "  -x <box_blur_kernel>: Apply box blur (odd number, e.g., 3, 5, 7)\n";
-        std::cerr << "  -m <median_blur_kernel>: Apply median blur (odd number, e.g., 3, 5, 7)\n";
+                  << " -i <input_image> <filters> <output_image>\n";
+        std::cerr << "  -i <input_image>: Specify input image file\n";
+        std::cerr << "  -g, --greyscale: Apply greyscale filter\n";
+        std::cerr << "  -b, --brightness <value>: Adjust brightness (-255 to 255)\n";
+        std::cerr << "  -h, --histogram <type>: Apply histogram equalization (HSV, HSL)\n";
+        std::cerr << "  -r, --blur <type> <size> [<stdev>]: Apply blur (Gaussian 5 2.0, Box 7, Median 3)\n";
+        std::cerr << "  -e, --edge <type>: Apply edge detection (Sobel, Prewitt, Scharr, RobertsCross)\n";
+        std::cerr << "  -p, --sharpen: Apply Laplacian sharpening\n";
+        std::cerr << "  -n, --saltpepper <amount>: Add salt & pepper noise\n";
+        std::cerr << "  -t, --threshold <value> <type>: Apply thresholding (e.g., 128 HSV, 64 HSL)\n";
         return 1;
     }
 
     std::string inputFile, outputFile;
-    bool applyGreyscale = false, applyThreshold = false, applyBrightness = false, applySaltPepper = false;
-    bool applyBoxBlur = false, applyMedianBlur = false;
-    int thresholdValue = -1, brightnessValue = 0, boxBlurKernelSize = 3, medianBlurKernelSize = 3;
-    float noisePercentage = 0.0f;
+    bool applyGreyscale = false, applyHistogram = false, applySharpen = false;
+    bool applyThreshold = false, applyBrightness = false, applySaltPepper = false;
+    bool applyBlur = false, applyEdgeDetection = false;
+    int brightnessValue = 0, thresholdValue = -1, saltPepperAmount = 0;
+    int blurSize = 3, gaussianBlurSize = 3;
+    float gaussianBlurStdev = 2.0f;
+    std::string histogramType, blurType, edgeType, thresholdType;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
 
         if (arg == "-i" && i + 1 < argc) {
             inputFile = argv[++i];
-        } else if (arg == "-o" && i + 1 < argc) {
-            outputFile = argv[++i];
         } else if (arg == "-g" || arg == "--greyscale") {
             applyGreyscale = true;
-        } else if (arg == "-t" || arg == "--threshold") {
-            if (i + 1 < argc) {
-                thresholdValue = std::stoi(argv[++i]);
-                applyThreshold = true;
-            }
         } else if (arg == "-b" || arg == "--brightness") {
             if (i + 1 < argc) {
                 brightnessValue = std::stoi(argv[++i]);
                 applyBrightness = true;
             }
+        } else if (arg == "-h" || arg == "--histogram") {
+            if (i + 1 < argc) {
+                histogramType = argv[++i];
+                applyHistogram = true;
+            }
+        } else if (arg == "-r" || arg == "--blur") {
+            if (i + 2 < argc) {
+                blurType = argv[++i];
+                blurSize = std::stoi(argv[++i]);
+                if (blurType == "Gaussian" && i + 1 < argc) {
+                    gaussianBlurStdev = std::stof(argv[++i]);
+                }
+                applyBlur = true;
+            }
+        } else if (arg == "-e" || arg == "--edge") {
+            if (i + 1 < argc) {
+                edgeType = argv[++i];
+                applyEdgeDetection = true;
+            }
+        } else if (arg == "-p" || arg == "--sharpen") {
+            applySharpen = true;
         } else if (arg == "-n" || arg == "--saltpepper") {
             if (i + 1 < argc) {
-                noisePercentage = std::stof(argv[++i]) / 100.0f;
+                saltPepperAmount = std::stoi(argv[++i]);
                 applySaltPepper = true;
             }
-        } else if (arg == "-x" || arg == "--boxblur") {
-            if (i + 1 < argc) {
-                boxBlurKernelSize = std::stoi(argv[++i]);
-                if (boxBlurKernelSize % 2 == 0 || boxBlurKernelSize < 1) {
-                    std::cerr << "Error: Box blur kernel size must be a positive odd number.\n";
-                    return 1;
-                }
-                applyBoxBlur = true;
-            }
-        } else if (arg == "-m" || arg == "--medianblur") {
-            if (i + 1 < argc) {
-                medianBlurKernelSize = std::stoi(argv[++i]);
-                if (medianBlurKernelSize % 2 == 0 || medianBlurKernelSize < 1) {
-                    std::cerr << "Error: Median blur kernel size must be a positive odd number.\n";
-                    return 1;
-                }
-                applyMedianBlur = true;
+        } else if (arg == "-t" || arg == "--threshold") {
+            if (i + 2 < argc) {
+                thresholdValue = std::stoi(argv[++i]);
+                thresholdType = argv[++i];
+                applyThreshold = true;
             }
         } else {
-            outputFile = arg;  // Last argument should be the output file
+            outputFile = arg;
         }
     }
 
@@ -98,34 +101,50 @@ int main(int argc, char* argv[]) {
         return 1;  // Image loading failed
     }
 
-    std::cout << "Image loaded with size " << img.getWidth() << " x " << img.getHeight()
-              << " with " << img.getChannels() << " channel(s)." << std::endl;
+    std::cout << "Image loaded: " << img.getWidth() << "x" << img.getHeight() 
+              << " with " << img.getChannels() << " channels.\n";
 
     // Apply filters
     if (applyGreyscale) {
         Filter::applyGreyscale(img);
-        std::cout << "Applied greyscale filter." << std::endl;
-    }
-    if (applyThreshold) {
-        Filter::applyThreshold(img, thresholdValue);
-        std::cout << "Applied threshold filter with value " << thresholdValue << "." << std::endl;
+        std::cout << "Applied greyscale filter.\n";
     }
     if (applyBrightness) {
         Filter::applyBrightness(img, brightnessValue);
-        std::cout << "Applied brightness filter with value " << brightnessValue << "." << std::endl;
+        std::cout << "Applied brightness filter (" << brightnessValue << ").\n";
     }
-    if (applySaltPepper) {
-        Filter::applySaltPepperNoise(img, noisePercentage);
-        std::cout << "Applied salt & pepper noise with " << (noisePercentage * 100) << "% intensity." << std::endl;
+    // if (applyHistogram) {
+    //     Filter::applyHistogramEqualization(img, histogramType);
+    //     std::cout << "Applied histogram equalization (" << histogramType << ").\n";
+    // }
+    if (applyBlur) {
+        if (blurType == "Gaussian") {
+            Filter::applyGaussianBlur(img, blurSize, gaussianBlurStdev);
+            std::cout << "Applied Gaussian blur (" << blurSize << ", stdev " << gaussianBlurStdev << ").\n";
+        } else if (blurType == "Box") {
+            Filter::applyBoxBlur(img, blurSize);
+            std::cout << "Applied box blur (" << blurSize << ").\n";
+        } else if (blurType == "Median") {
+            Filter::applyMedianBlur(img, blurSize);
+            std::cout << "Applied median blur (" << blurSize << ").\n";
+        }
     }
-    if (applyBoxBlur) {
-        Filter::applyBoxBlur(img, boxBlurKernelSize);
-        std::cout << "Applied box blur with kernel size " << boxBlurKernelSize << "." << std::endl;
-    }
-    if (applyMedianBlur) {
-        Filter::applyMedianBlur(img, medianBlurKernelSize);
-        std::cout << "Applied median blur with kernel size " << medianBlurKernelSize << "." << std::endl;
-    }
+    // if (applyEdgeDetection) {
+    //     Filter::applyEdgeDetection(img, edgeType);
+    //     std::cout << "Applied edge detection (" << edgeType << ").\n";
+    // }
+    // if (applySharpen) {
+    //     Filter::applyLaplacianSharpening(img);
+    //     std::cout << "Applied Laplacian sharpening.\n";
+    // }
+    // if (applySaltPepper) {
+    //     Filter::applySaltPepperNoise(img, saltPepperAmount);
+    //     std::cout << "Applied salt & pepper noise (" << saltPepperAmount << ").\n";
+    // }
+    // if (applyThreshold) {
+    //     Filter::applyThreshold(img, thresholdValue, thresholdType);
+    //     std::cout << "Applied threshold (" << thresholdValue << ", " << thresholdType << ").\n";
+    // }
 
     img.save(outputFile);
     std::cout << "Processed image saved to " << outputFile << std::endl;

@@ -3,6 +3,8 @@
 
 #include "Image.h"
 #include <iostream>
+#include <cmath>
+#include <cstring>
 
 class Filter {
 public:
@@ -28,6 +30,10 @@ public:
 
     // Median Blur filter
     static void applyMedianBlur(Image &img, int kernelSize);
+
+    // Gaussian Blur filter
+    static void applyGaussianBlur(Image &img, int kernelSize, float stdev);
+
 
 private:
     // Helper function to compute the average for box blur
