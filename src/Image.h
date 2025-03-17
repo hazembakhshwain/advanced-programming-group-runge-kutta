@@ -1,9 +1,10 @@
 #ifndef IMAGE_H
 #define IMAGE_H
 
-// #include "stb_image.h"
-// #include "stb_image_write.h"
+#include "stb_image.h"
+#include "stb_image_write.h"
 #include <string>
+#include <vector>
 
 class Image {
 private:
@@ -20,6 +21,12 @@ public:
     int getHeight() const;
     int getChannels() const;
     void setChannels(int newChannels);
+
+    // Color conversions
+    void convertToHSV();
+    void convertToRGBFromHSV();
+    void convertToHSL();
+    void convertToRGBFromHSL();
 };
 
 #endif
