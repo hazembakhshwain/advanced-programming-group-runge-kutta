@@ -1,4 +1,4 @@
-// A minimal example file showing how to include the stb image headers,
+// ./build/APImageFilters -i Images/tienshan.png -g output.png  // A minimal example file showing how to include the stb image headers,
 // and how to read and write image files using these headers.
 //
 // Compilation with (e.g.): g++-14 main.cpp -o main
@@ -12,33 +12,54 @@
 
 #include <iostream>
 
-// #include "Image.h"
-// #include "Filter.h"
+#include "Image.h"
+#include "Filter.h"
 // #include "Volume.h"
 // #include "Projection.h"
 // #include "Slice.h"
 
+#include <string>
+
 int main(int argc, char* argv[]) {
+    if (argc < 4) {
+        std::cerr << "Usage: " << argv[0] << " -i <input_image> -g <output_image>\n";
+        return 1;
+    }
 
-    /* 
-    You need to change all of the code in this main function; it is just a placeholder
-    to demonstrate how to read and write images with the stbi header files.
-    */
-    int w, h, c;
-    unsigned char* data;
+    std::string inputFile, outputFile;
+    bool applyGreyscale = false;
 
-    // Read in image file
-    data = stbi_load("../Images/small.png", &w, &h, &c, 0);
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
 
-    // Print image size to screen
-    std::cout << "Image loaded with size " << w << " x " << h << " with " << c << " channel(s)." << std::endl; 
+        if (arg == "-i" && i + 1 < argc) {
+            inputFile = argv[++i];
+        } else if (arg == "-g" || arg == "--greyscale") {
+            applyGreyscale = true;
+        } else {
+            outputFile = arg;  // Last argument should be output file
+        }
+    }
 
-    // Save image to new filename
-    int success = stbi_write_png("output.png", w, h, c, data, 0);
+    if (inputFile.empty() || outputFile.empty()) {
+        std::cerr << "Error: Missing input or output file.\n";
+        return 1;
+    }
 
-    // Deallocate memory
-    stbi_image_free(data);
+    // Load image
+    Image img(inputFile);
+    if (!img.getData()) {
+        return 1;  // Image loading failed
+    }
+
+    // Apply greyscale filter if specified
+    if (applyGreyscale) {
+        Filter::applyGreyscale(img);
+    }
+
+    // Save the modified image
+    img.save(outputFile);
+    std::cout << "Processed image saved to " << outputFile << std::endl;
 
     return 0;
-
 }
