@@ -27,7 +27,9 @@ int main(int argc, char* argv[]) {
     }
 
     std::string inputFile, outputFile;
+    // default
     bool applyGreyscale = false;
+    int brightnessOffset = 0;
 
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
@@ -36,6 +38,8 @@ int main(int argc, char* argv[]) {
             inputFile = argv[++i];
         } else if (arg == "-g" || arg == "--greyscale") {
             applyGreyscale = true;
+        } else if (arg == "-b" && i + 1 < argc) {
+            brightnessOffset = std::atoi(argv[++i]);
         } else {
             outputFile = arg;  // Last argument should be output file
         }
@@ -55,6 +59,11 @@ int main(int argc, char* argv[]) {
     // Apply greyscale filter if specified
     if (applyGreyscale) {
         Filter::applyGreyscale(img);
+    }
+
+    // Apply brightness filter if specified
+    if (brightnessOffset != 0) {
+        Filter::applyBrightness(img, brightnessOffset);
     }
 
     // Save the modified image
