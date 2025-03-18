@@ -21,8 +21,7 @@ public:
     static void applyGreyscale(Image &img);
 
     // Threshold filter
-    static void applyThreshold(Image &img, int threshold, const std::string& type);
-    static unsigned char computeLuminance(unsigned char r, unsigned char g, unsigned char b);
+    static void applyThreshold(Image &img, int threshold, const std::string& type= "HSV");
 
     // Brightness adjustment
     static void applyBrightness(Image& img, int brightnessOffset);
@@ -30,6 +29,10 @@ public:
 
     // Salt & Pepper Noise
     static void applySaltPepperNoise(Image &img, float percentage);
+
+    // Histogram Equalization with color space option
+    // type: 0 = HSV value channel (default), 1 = HSL luminance channel
+    static void applyHistogramEqualization(Image &img, std::string type="HSV");
 
     // Box Blur filter
     static void applyBoxBlur(Image& img, int kernelSize);

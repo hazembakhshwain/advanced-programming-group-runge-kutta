@@ -38,11 +38,12 @@ int main(int argc, char* argv[]) {
     // Image processing flags
     bool applyGreyscale = false, applyHistogram = false, applySharpen = false;
     bool applyThreshold = false, applyBrightness = false, applySaltPepper = false;
-    bool applyBlur = false, applyEdgeDetection = false;
+    bool applyBlur = false, applyEdgeDetection = false, applySlicing = false;
     int brightnessValue = 0, thresholdValue = -1, saltPepperAmount = 0;
     int blurSize = 3;
     float gaussianBlurStdev = 2.0f;
-    std::string histogramType, blurType, edgeType, thresholdType;
+    std::string blurType, edgeType, thresholdType;
+    std::string histogramType="HSV";
     std::string slicePlane, projectionType;
     int sliceConstant = -1;
 
@@ -97,30 +98,10 @@ int main(int argc, char* argv[]) {
             if (i + 2 < argc) {
                 slicePlane = argv[++i];
                 sliceConstant = std::stoi(argv[++i]);
-                Volume vol(volumeDirectory);
-
-                if (!vol.getData()) {
-                    std::cerr << "Failed to load volume." << std::endl;
-                    return 1;
-                }
-                if (i + 1 < argc) {
-                    outputFile = argv[++i];  // Ensure outputFile is assigned properly
-                } else {
-                    std::cerr << "Error: Missing output file for slicing operation.\n";
-                    return 1;
-                }
-                std::unique_ptr<Image> slice;
-                if (slicePlane == "XY") {
-                    slice = Slice::extractXY(vol, sliceConstant);
-                } else if (slicePlane == "XZ") {
-                    slice = Slice::extractXZ(vol, sliceConstant);
-                } else if (slicePlane == "YZ") {
-                    slice = Slice::extractYZ(vol, sliceConstant);
-                }
-                if (slice) {
-                    slice->save(outputFile);
-                    std::cout << "Saved slice " << slicePlane << " at " << sliceConstant << " to " << outputFile << "\n";
-                }
+                applySlicing = true;
+            } else {
+                std::cerr << "Error: Missing slice constant.\n";
+                return 1;
             }
         } else if (arg == "-p" || arg == "--projection") {
             if (i + 1 < argc) {
@@ -145,7 +126,8 @@ int main(int argc, char* argv[]) {
         
         if (applyGreyscale) Filter::applyGreyscale(img);
         if (applyBrightness) Filter::applyBrightness(img, brightnessValue);
-        if (applyHistogram) {std::cout << "Work in Progress: Histogram Equalisation\n";}
+        //implement applyHistogramEqualization
+        if (applyHistogram) Filter::applyHistogramEqualization(img, histogramType);
         if (applyBlur) {
             if (blurType == "Gaussian") Filter::applyGaussianBlur(img, blurSize, gaussianBlurStdev);
             else if (blurType == "Box") Filter::applyBoxBlur(img, blurSize);
@@ -161,15 +143,33 @@ int main(int argc, char* argv[]) {
     else { // VOLUME PROCESSING
         Volume vol(volumeDirectory);
         if (!vol.getData()) {
+            std::cerr << "Failed to load volume." << std::endl;
             return 1;
         }
 
         if (applyBlur) {
             if (blurType == "Gaussian") Filter::applyGaussianBlur3D(vol, blurSize, gaussianBlurStdev);
             else if (blurType == "Median") Filter::applyMedianBlur3D(vol, blurSize);
-        }
 
-        vol.save(outputFile);
+            vol.save(outputFile);
+        }
+        if (applySlicing) {
+            std::unique_ptr<Image> slice;
+            if (slicePlane == "XY") {
+                slice = Slice::extractXY(vol, sliceConstant-1);
+            } else if (slicePlane == "XZ") {
+                slice = Slice::extractXZ(vol, sliceConstant-1);
+            } else if (slicePlane == "YZ") {
+                slice = Slice::extractYZ(vol, sliceConstant-1);
+            }
+            if (slice) {
+                slice->save(outputFile);
+                std::cout << "Saved slice " << slicePlane << " at " << sliceConstant << " to " << outputFile << "\n";
+            }
+            // SLICING FUNCTIONS SAVES THE IMAGE INTERNALLY
+            // Image img();
+            // img.save(outputFile);
+        }
     }
     
     std::cout << "Processing complete: " << outputFile << "\n";

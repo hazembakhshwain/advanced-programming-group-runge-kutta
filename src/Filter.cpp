@@ -16,33 +16,22 @@ void Filter::applyGreyscale(Image &img) {
         return;
     }
 
+    // Allocate new buffer for greyscale image (1 channel per pixel)
+    unsigned char *greyData = new unsigned char[width * height];
+
     for (int i = 0; i < width * height; ++i) {
         int index = i * channels;
-        unsigned char r = data[index];
-        unsigned char g = data[index + 1];
-        unsigned char b = data[index + 2];
-
-        // Compute luminance using the standard greyscale formula
-        unsigned char grey = static_cast<unsigned char>(0.2126 * r + 0.7152 * g + 0.0722 * b);
-
-        // Assign the computed greyscale value to R, G, and B channels
-        data[index] = grey;
-        data[index + 1] = grey;
-        data[index + 2] = grey;
-
-        // If the image has an alpha channel, keep it unchanged
-        if (channels == 4) {
-            data[index + 3] = data[index + 3];  // Preserve alpha
-        }
+        greyData[i] = static_cast<unsigned char>(0.2126 * data[index] + 0.7152 * data[index + 1] + 0.0722 * data[index + 2]);
     }
+
+    // Replace original image data with greyscale data
+    img.setData(greyData);
+    img.setChannels(1);
 }
+
 
 // ====== THRESHOLD FILTER ======
-unsigned char Filter::computeLuminance(unsigned char r, unsigned char g, unsigned char b) {
-    return static_cast<unsigned char>(0.2126 * r + 0.7152 * g + 0.0722 * b);
-}
-
-void Filter::applyThreshold(Image &img, int threshold, const std::string& type) {
+void Filter::applyThreshold(Image& img, int threshold, const std::string& type) {
     if (threshold < 0 || threshold > 255) {
         std::cerr << "Error: Threshold value must be between 0 and 255.\n";
         return;
@@ -53,41 +42,56 @@ void Filter::applyThreshold(Image &img, int threshold, const std::string& type) 
     int height = img.getHeight();
     int channels = img.getChannels();
 
-    if (type == "HSV") {
-        img.convertToHSV();
-    } else if (type == "HSL") {
-        img.convertToHSL();
-    } else {
-        std::cerr << "Error: Unsupported threshold type. Use 'HSV' or 'HSL'.\n";
-        return;
+    // Convert type to lowercase for case-insensitive comparison
+    std::string typeLower = type;
+    std::transform(typeLower.begin(), typeLower.end(), typeLower.begin(), [](unsigned char c) { return std::tolower(c); });
+
+    // Set default type if none provided or invalid
+    if (typeLower.empty() || (typeLower != "hsv" && typeLower != "hsl")) {
+        typeLower = "hsv"; // Default to "hsv"
     }
 
-    data = img.getData(); // Get updated image data after conversion
-
-    if (channels == 3 || channels == 4) {
+    if (channels == 1) {
+        // Handle grayscale image directly
+        std::cout << "Processing grayscale image with threshold " << threshold << ".\n";
         for (int i = 0; i < width * height; ++i) {
             int index = i * channels;
+            unsigned char intensity = data[index];
+            unsigned char new_value = (intensity < threshold) ? 0 : 255;
+            data[index] = new_value;
+        }
+    } else if (channels == 3 || channels == 4) {
+        // Handle RGB/RGBA images with color space conversion
+        if (typeLower == "hsv") {
+            img.convertToHSV();
+        } else if (typeLower == "hsl") {
+            img.convertToHSL();
+        }
 
-            // Get the intensity value from the correct channel
-            unsigned char intensity = data[index + 2]; // V channel for HSV, L channel for HSL
+        data = img.getData(); // Get updated data after conversion
 
-            // Apply thresholding
+        for (int i = 0; i < width * height; ++i) {
+            int index = i * channels;
+            unsigned char intensity = data[index + 2]; // V for HSV, L for HSL
             unsigned char new_value = (intensity < threshold) ? 0 : 255;
             data[index] = data[index + 1] = data[index + 2] = new_value;
 
-            // Preserve alpha channel if present
             if (channels == 4) {
-                data[index + 3] = data[index + 3];
+                data[index + 3] = data[index + 3]; // Preserve alpha
             }
         }
+
+        if (typeLower == "hsv") {
+            img.convertToRGBFromHSV();
+        } else if (typeLower == "hsl") {
+            img.convertToRGBFromHSL();
+        }
+    } else {
+        std::cerr << "Error: Unsupported number of channels (" << channels << ").\n";
+        return;
     }
 
-    // Convert back to RGB
-    if (type == "HSV") {
-        img.convertToRGBFromHSV();
-    } else if (type == "HSL") {
-        img.convertToRGBFromHSL();
-    }
+    std::cout << "Applied threshold (" << threshold << ", " << typeLower << ").\n";
 }
 
 // ====== BRIGHTNESS FILTER ======
@@ -133,6 +137,158 @@ void Filter::applySaltPepperNoise(Image &img, float percentage) {
         }
     }
 }
+
+
+void Filter::applyHistogramEqualization(Image &img, std::string type) {
+    // Get image data and properties
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    int pixelCount = width * height;
+    
+    // Special case: For grayscale images, apply directly regardless of type parameter
+    if (channels == 1) {
+        // Calculate histogram - count frequency of each intensity level (0-255)
+        int histogram[256] = {0};
+        for (int i = 0; i < pixelCount; ++i) {
+            histogram[data[i]]++; // Increment count for this intensity value
+        }
+        
+        // Calculate cumulative distribution function (CDF)
+        int cdf[256] = {0};
+        cdf[0] = histogram[0]; // Start with first bin
+        for (int i = 1; i < 256; ++i) {
+            cdf[i] = cdf[i-1] + histogram[i]; // Running sum of histogram
+        }
+        
+        // Find minimum non-zero CDF value
+        // Required for the histogram equalization formula
+        int cdfMin = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break; // Found the first non-zero value
+            }
+        }
+        
+        // Create mapping lookup table using the equalization formula:
+        // newValue = round((cdf(v) - cdfMin) * 255 / (pixelCount - cdfMin))
+        unsigned char map[256];
+        for (int i = 0; i < 256; ++i) {
+            // Apply standard histogram equalization formula
+            map[i] = static_cast<unsigned char>(
+                std::max(0.0, std::min(255.0, std::round(
+                    (cdf[i] - cdfMin) * 255.0 / (pixelCount - cdfMin)
+                )))
+            );
+        }
+        
+        // Apply the mapping to transform image
+        for (int i = 0; i < pixelCount; ++i) {
+            data[i] = map[data[i]]; // Replace each pixel with its equalized value
+        }
+    }
+    // For RGB images - work in color space specified by 'type'
+    else if (channels >= 3) {
+        // HSV equalization - operates on the Value channel
+        if (type == "HSV") { // HSV (default)
+            // Convert to HSV color space to isolate Value channel
+            img.convertToHSV();
+            
+            // Calculate histogram of V channel only
+            int histogram[256] = {0};
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // V is in the 3rd channel 
+                histogram[data[index]]++;
+            }
+            
+            // Calculate the CDF for Value channel
+            int cdf[256] = {0};
+            cdf[0] = histogram[0];
+            for (int i = 1; i < 256; ++i) {
+                cdf[i] = cdf[i-1] + histogram[i];
+            }
+            
+            // Find minimum non-zero CDF value
+            int cdfMin = 0;
+            for (int i = 0; i < 256; ++i) {
+                if (cdf[i] > 0) {
+                    cdfMin = cdf[i];
+                    break;
+                }
+            }
+            
+            // Create mapping lookup table - maps original V values to equalized values
+            unsigned char map[256];
+            for (int i = 0; i < 256; ++i) {
+                // Standard histogram equalization formula
+                map[i] = static_cast<unsigned char>(
+                    std::max(0.0, std::min(255.0, std::round(
+                        (cdf[i] - cdfMin) * 255.0 / (pixelCount - cdfMin)
+                    )))
+                );
+            }
+            
+            // Apply mapping only to V channel 
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // V is in the 3rd channel 
+                data[index] = map[data[index]];
+            }
+            
+            // Convert back to RGB color space for display/output
+            img.convertToRGBFromHSV();
+        }
+        else { // HSL (type == 1) - operates on the Luminance channel
+            // Convert to HSL color space to isolate Luminance channel
+            img.convertToHSL();
+            
+            // Calculate histogram of L channel only
+            int histogram[256] = {0};
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // L is in the 3rd channel 
+                histogram[data[index]]++;
+            }
+            
+            // Calculate the CDF for Luminance channel
+            int cdf[256] = {0};
+            cdf[0] = histogram[0];
+            for (int i = 1; i < 256; ++i) {
+                cdf[i] = cdf[i-1] + histogram[i];
+            }
+            
+            //  Find minimum non-zero CDF value
+            int cdfMin = 0;
+            for (int i = 0; i < 256; ++i) {
+                if (cdf[i] > 0) {
+                    cdfMin = cdf[i];
+                    break;
+                }
+            }
+            
+            // Create mapping lookup table for Luminance values
+            unsigned char map[256];
+            for (int i = 0; i < 256; ++i) {
+                // Standard histogram equalization formula
+                map[i] = static_cast<unsigned char>(
+                    std::max(0.0, std::min(255.0, std::round(
+                        (cdf[i] - cdfMin) * 255.0 / (pixelCount - cdfMin)
+                    )))
+                );
+            }
+            
+            // Apply mapping only to L channel 
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // L is in the 3rd channel 
+                data[index] = map[data[index]];
+            }
+            
+            // Convert back to RGB color space for display
+            img.convertToRGBFromHSL();
+        }
+    }
+}
+
 
 // ====== BOX BLUR FILTER ======
 unsigned char Filter::computeBoxBlurAverage(const Image& img, int x, int y, int kernelSize) {
