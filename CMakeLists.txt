@@ -27,21 +27,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 include_directories(${CMAKE_SOURCE_DIR}/src)
 
 # Add the executable
-file(GLOB_RECURSE HEADER_FILES ${CMAKE_SOURCE_DIR}/src/*.h)
-
 add_executable(APImageFilters
     src/main.cpp
-    src/Filter.cpp
     src/Image.cpp
-    #src/Projection.cpp
-    #src/Slice.cpp
-    #src/Volume.cpp
-    ${HEADER_FILES}
+    src/Filter.cpp
+    src/Volume.cpp
+    src/Slice.cpp
+    src/Projection.cpp
 )
 
 # Enable testing
 include(CTest)
 enable_testing()
 
-# Include the tests
+# Include the tests (leave this for now; we'll set up tests later)
 include(${CMAKE_SOURCE_DIR}/cmdtests.cmake)

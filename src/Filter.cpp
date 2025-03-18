@@ -1,6 +1,10 @@
 #include "Filter.h"
-#include <iostream>
 
+
+Filter::Filter() {}
+Filter::~Filter() {}
+
+// ====== GREYSCALE FILTER ======
 void Filter::applyGreyscale(Image &img) {
     unsigned char *data = img.getData();
     int width = img.getWidth();
@@ -12,23 +16,1060 @@ void Filter::applyGreyscale(Image &img) {
         return;
     }
 
+    // Allocate new buffer for greyscale image (1 channel per pixel)
+    unsigned char *greyData = new unsigned char[width * height];
+
     for (int i = 0; i < width * height; ++i) {
         int index = i * channels;
-        unsigned char r = data[index];
-        unsigned char g = data[index + 1];
-        unsigned char b = data[index + 2];
+        greyData[i] = static_cast<unsigned char>(0.2126 * data[index] + 0.7152 * data[index + 1] + 0.0722 * data[index + 2]);
+    }
 
-        // Compute luminance using the standard greyscale formula
-        unsigned char grey = static_cast<unsigned char>(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    // Replace original image data with greyscale data
+    img.setData(greyData);
+    img.setChannels(1);
+}
 
-        // Assign the computed greyscale value to R, G, and B channels
-        data[index] = grey;
-        data[index + 1] = grey;
-        data[index + 2] = grey;
 
-        // If the image has an alpha channel, keep it unchanged
-        if (channels == 4) {
-            data[index + 3] = data[index + 3];  // Preserve alpha
+// ====== THRESHOLD FILTER ======
+void Filter::applyThreshold(Image& img, int threshold, const std::string& type) {
+    if (threshold < 0 || threshold > 255) {
+        std::cerr << "Error: Threshold value must be between 0 and 255.\n";
+        return;
+    }
+
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    // Convert type to lowercase for case-insensitive comparison
+    std::string typeLower = type;
+    std::transform(typeLower.begin(), typeLower.end(), typeLower.begin(), [](unsigned char c) { return std::tolower(c); });
+
+    // Set default type if none provided or invalid
+    if (typeLower.empty() || (typeLower != "hsv" && typeLower != "hsl")) {
+        typeLower = "hsv"; // Default to "hsv"
+    }
+
+    if (channels == 1) {
+        // Handle grayscale image directly
+        std::cout << "Processing grayscale image with threshold " << threshold << ".\n";
+        for (int i = 0; i < width * height; ++i) {
+            int index = i * channels;
+            unsigned char intensity = data[index];
+            unsigned char new_value = (intensity < threshold) ? 0 : 255;
+            data[index] = new_value;
         }
+    } else if (channels == 3 || channels == 4) {
+        // Handle RGB/RGBA images with color space conversion
+        if (typeLower == "hsv") {
+            img.convertToHSV();
+        } else if (typeLower == "hsl") {
+            img.convertToHSL();
+        }
+
+        data = img.getData(); // Get updated data after conversion
+
+        for (int i = 0; i < width * height; ++i) {
+            int index = i * channels;
+            unsigned char intensity = data[index + 2]; // V for HSV, L for HSL
+            unsigned char new_value = (intensity < threshold) ? 0 : 255;
+            data[index] = data[index + 1] = data[index + 2] = new_value;
+
+            if (channels == 4) {
+                data[index + 3] = data[index + 3]; // Preserve alpha
+            }
+        }
+
+        if (typeLower == "hsv") {
+            img.convertToRGBFromHSV();
+        } else if (typeLower == "hsl") {
+            img.convertToRGBFromHSL();
+        }
+    } else {
+        std::cerr << "Error: Unsupported number of channels (" << channels << ").\n";
+        return;
+    }
+
+    std::cout << "Applied threshold (" << threshold << ", " << typeLower << ").\n";
+}
+
+// ====== BRIGHTNESS FILTER ======
+void Filter::applyBrightness(Image &img, int brightnessOffset) {
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    for (int i = 0; i < width * height * channels; ++i) {
+        int new_value = data[i] + brightnessOffset;
+
+        // Pixel value should be in range 0-255
+        data[i] = static_cast<unsigned char>(std::max(0, std::min(255, new_value)));
+    }
+}
+
+// ====== SALT & PEPPER NOISE FILTER ======
+void Filter::applySaltPepperNoise(Image &img, float percentage) {
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    if (channels < 3) {
+        std::cerr << "Error: Image does not have RGB channels. Gaussian blur not applied.\n";
+        return;
+    }
+
+    int totalPixels = width * height;
+    int numSaltPepper = static_cast<int>(totalPixels * (percentage / 100.0f)); // Number of pixels to modify
+
+    for (int i = 0; i < numSaltPepper; i++) {
+        int randIndex = rand() % totalPixels; // Random pixel index
+        int pixelStart = randIndex * channels; // Convert to index in the data array
+
+        float r = static_cast<float>(rand()) / RAND_MAX;
+        unsigned char noiseValue = (r < 0.5) ? 0 : 255; // 50% chance of black or white
+
+        // Apply noise only to RGB channels (0, 1, 2)
+        for (int j = 0; j < std::min(channels, 3); j++) {
+            data[pixelStart + j] = noiseValue;
+        }
+    }
+}
+
+
+void Filter::applyHistogramEqualization(Image &img, std::string type) {
+    // Get image data and properties
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    int pixelCount = width * height;
+    
+    // Special case: For grayscale images, apply directly regardless of type parameter
+    if (channels == 1) {
+        // Calculate histogram - count frequency of each intensity level (0-255)
+        int histogram[256] = {0};
+        for (int i = 0; i < pixelCount; ++i) {
+            histogram[data[i]]++; // Increment count for this intensity value
+        }
+        
+        // Calculate cumulative distribution function (CDF)
+        int cdf[256] = {0};
+        cdf[0] = histogram[0]; // Start with first bin
+        for (int i = 1; i < 256; ++i) {
+            cdf[i] = cdf[i-1] + histogram[i]; // Running sum of histogram
+        }
+        
+        // Find minimum non-zero CDF value
+        // Required for the histogram equalization formula
+        int cdfMin = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break; // Found the first non-zero value
+            }
+        }
+        
+        // Create mapping lookup table using the equalization formula:
+        // newValue = round((cdf(v) - cdfMin) * 255 / (pixelCount - cdfMin))
+        unsigned char map[256];
+        for (int i = 0; i < 256; ++i) {
+            // Apply standard histogram equalization formula
+            map[i] = static_cast<unsigned char>(
+                std::max(0.0, std::min(255.0, std::round(
+                    (cdf[i] - cdfMin) * 255.0 / (pixelCount - cdfMin)
+                )))
+            );
+        }
+        
+        // Apply the mapping to transform image
+        for (int i = 0; i < pixelCount; ++i) {
+            data[i] = map[data[i]]; // Replace each pixel with its equalized value
+        }
+    }
+    // For RGB images - work in color space specified by 'type'
+    else if (channels >= 3) {
+        // HSV equalization - operates on the Value channel
+        if (type == "HSV") { // HSV (default)
+            // Convert to HSV color space to isolate Value channel
+            img.convertToHSV();
+            
+            // Calculate histogram of V channel only
+            int histogram[256] = {0};
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // V is in the 3rd channel 
+                histogram[data[index]]++;
+            }
+            
+            // Calculate the CDF for Value channel
+            int cdf[256] = {0};
+            cdf[0] = histogram[0];
+            for (int i = 1; i < 256; ++i) {
+                cdf[i] = cdf[i-1] + histogram[i];
+            }
+            
+            // Find minimum non-zero CDF value
+            int cdfMin = 0;
+            for (int i = 0; i < 256; ++i) {
+                if (cdf[i] > 0) {
+                    cdfMin = cdf[i];
+                    break;
+                }
+            }
+            
+            // Create mapping lookup table - maps original V values to equalized values
+            unsigned char map[256];
+            for (int i = 0; i < 256; ++i) {
+                // Standard histogram equalization formula
+                map[i] = static_cast<unsigned char>(
+                    std::max(0.0, std::min(255.0, std::round(
+                        (cdf[i] - cdfMin) * 255.0 / (pixelCount - cdfMin)
+                    )))
+                );
+            }
+            
+            // Apply mapping only to V channel 
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // V is in the 3rd channel 
+                data[index] = map[data[index]];
+            }
+            
+            // Convert back to RGB color space for display/output
+            img.convertToRGBFromHSV();
+        }
+        else { // HSL (type == 1) - operates on the Luminance channel
+            // Convert to HSL color space to isolate Luminance channel
+            img.convertToHSL();
+            
+            // Calculate histogram of L channel only
+            int histogram[256] = {0};
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // L is in the 3rd channel 
+                histogram[data[index]]++;
+            }
+            
+            // Calculate the CDF for Luminance channel
+            int cdf[256] = {0};
+            cdf[0] = histogram[0];
+            for (int i = 1; i < 256; ++i) {
+                cdf[i] = cdf[i-1] + histogram[i];
+            }
+            
+            //  Find minimum non-zero CDF value
+            int cdfMin = 0;
+            for (int i = 0; i < 256; ++i) {
+                if (cdf[i] > 0) {
+                    cdfMin = cdf[i];
+                    break;
+                }
+            }
+            
+            // Create mapping lookup table for Luminance values
+            unsigned char map[256];
+            for (int i = 0; i < 256; ++i) {
+                // Standard histogram equalization formula
+                map[i] = static_cast<unsigned char>(
+                    std::max(0.0, std::min(255.0, std::round(
+                        (cdf[i] - cdfMin) * 255.0 / (pixelCount - cdfMin)
+                    )))
+                );
+            }
+            
+            // Apply mapping only to L channel 
+            for (int i = 0; i < pixelCount; ++i) {
+                int index = i * channels + 2; // L is in the 3rd channel 
+                data[index] = map[data[index]];
+            }
+            
+            // Convert back to RGB color space for display
+            img.convertToRGBFromHSL();
+        }
+    }
+}
+
+/*==============================================================================
+ *                             BOX BLUR FILTER
+ *============================================================================*/
+void Filter::applyBoxBlur(Image& img, int kernelSize) {
+    /**
+     * Optimised Separable Box Blur filter using two passes (horizontal and vertical).
+     * Also uses a sliding window to compute the average pixel value.
+     * Which avoids redundant calculations by reusing intermediate results.
+     * 
+     * Applying the kernel per each pixel has time complexity of O(2k) where k is the kernel size.
+     * Unoptimised version has a complexity of O(k^2), much slower for large kernels.
+     * 
+     * @param img The input image to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * NOTE: The kernel size must be an odd number.
+     */
+
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    unsigned char* data = img.getData();
+    // Temporary buffers for horizontal and vertical passes
+    unsigned char* tempData = new unsigned char[width * height * channels];
+
+    // Horizontal pass
+    horizontalBoxBlur(data, tempData, width, height, channels, kernelSize);
+    // Vertical pass
+    verticalBoxBlur(tempData, data, width, height, channels, kernelSize);
+
+    delete[] tempData;
+}
+
+void Filter::horizontalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    for (int y = 0; y < height; ++y) {
+        for (int c = 0; c < channels; ++c) {
+            int sum = 0;
+            int count = 0;
+
+            // Initialize the sum for the first window
+            for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                int x = kx;
+                if (x >= 0 && x < width) {
+                    int index = (y * width + x) * channels + c;
+                    sum += input[index];
+                    count++;
+                }
+            }
+
+            // Apply the sliding window
+            for (int x = 0; x < width; ++x) {
+                int index = (y * width + x) * channels + c;
+                output[index] = static_cast<unsigned char>(sum / count);
+
+                // Slide the window: subtract the leftmost pixel and add the rightmost pixel
+                int leftX = x - halfKernel - 1;
+                if (leftX >= 0) {
+                    int leftIndex = (y * width + leftX) * channels + c;
+                    sum -= input[leftIndex];
+                    count--;
+                }
+
+                int rightX = x + halfKernel + 1;
+                if (rightX < width) {
+                    int rightIndex = (y * width + rightX) * channels + c;
+                    sum += input[rightIndex];
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+void Filter::verticalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    for (int x = 0; x < width; ++x) {
+        for (int c = 0; c < channels; ++c) {
+            int sum = 0;
+            int count = 0;
+
+            // Initialize the sum for the first window
+            for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                int y = ky;
+                if (y >= 0 && y < height) {
+                    int index = (y * width + x) * channels + c;
+                    sum += input[index];
+                    count++;
+                }
+            }
+
+            // Apply the sliding window
+            for (int y = 0; y < height; ++y) {
+                int index = (y * width + x) * channels + c;
+                output[index] = static_cast<unsigned char>(sum / count);
+
+                // Slide the window: subtract the top pixel and add the bottom pixel
+                int topY = y - halfKernel - 1;
+                if (topY >= 0) {
+                    int topIndex = (topY * width + x) * channels + c;
+                    sum -= input[topIndex];
+                    count--;
+                }
+
+                int bottomY = y + halfKernel + 1;
+                if (bottomY < height) {
+                    int bottomIndex = (bottomY * width + x) * channels + c;
+                    sum += input[bottomIndex];
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+
+/*==============================================================================
+ *                             MEDIAN BLUR FILTER
+ *============================================================================*/
+void Filter::applyMedianBlur(Image& img, int kernelSize) {
+    /**
+     * Median Blur filter using a sliding window approach.
+     * The median value is calculated from the histogram of pixel intensities to avoid sorting.
+     * The window slides over the image, updating the histogram efficiently.
+     * 
+     * @param img The input image to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * NOTE: The kernel size must be an odd number.
+     */
+
+    if (kernelSize < 1) { // kernel size check
+        std::cerr << "Error: Kernel size must be positive." << std::endl;
+        return;
+    }
+    if (kernelSize % 2 == 0) { // kernel size must be an odd nubmer
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+    unsigned char* inputData = img.getData();
+
+    // temporary buffer for output
+    unsigned char* tempData = new unsigned char[width * height * channels];
+
+    int halfKernel = kernelSize / 2;
+    std::vector<int> histogram(256, 0); // Histogram for 8-bit pixel values
+    int count = 0;
+
+    // Iterate over each channel
+    for (int c = 0; c < channels; ++c) {
+        // Iterate over each row
+        for (int y = 0; y < height; ++y) {
+            // Initialize the histogram for the first window in the row
+            initializeHistogram(inputData, histogram, count, width, height, channels, c, y, 0, kernelSize);
+
+            // Process each pixel in the row
+            for (int x = 0; x < width; ++x) {
+                // Find the median from the histogram
+                unsigned char medianValue = findMedian(histogram, count);
+
+                // Store the median value
+                int index = (y * width + x) * channels + c;
+                tempData[index] = medianValue;
+
+                // Slide the window: update the histogram
+                if (x + halfKernel + 1 < width) {
+                    updateHistogram(inputData, histogram, count, width, height, channels, c, y, x, kernelSize);
+                }
+            }
+        }
+    }
+
+    // Copy the result back to the original image data
+    std::memcpy(inputData, tempData, width * height * channels);
+    delete[] tempData;
+}
+
+// Auxiliary function to initialize the histogram for the first window in a row
+void Filter::initializeHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
+    int width, int height, int channels, int c, int y, int xStart, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    count = 0;
+    std::fill(histogram.begin(), histogram.end(), 0); // Reset histogram
+
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+            int nx = xStart + kx;
+            int ny = y + ky;
+
+            if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                int idx = (ny * width + nx) * channels + c;
+                histogram[inputData[idx]]++;
+                count++;
+            }
+        }
+    }
+}
+
+// Auxiliary function to update the histogram as the window slides
+void Filter::updateHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
+int width, int height, int channels, int c, int y, int x, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+
+    // Remove the leftmost column
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        int ny = y + ky;
+        if (ny >= 0 && ny < height) {
+            int leftX = x - halfKernel - 1;
+            
+            if (leftX >= 0) {
+                int leftIdx = (ny * width + leftX) * channels + c;
+                histogram[inputData[leftIdx]]--;
+                count--;
+            }
+        }
+    }
+
+    // Add the rightmost column
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        int ny = y + ky;
+        if (ny >= 0 && ny < height) {
+        int rightX = x + halfKernel;
+            if (rightX < width) {
+                int rightIdx = (ny * width + rightX) * channels + c;
+                histogram[inputData[rightIdx]]++;
+                count++;
+            }
+        }
+    }
+}
+
+// Auxiliary function to find the median from the histogram
+unsigned char Filter::findMedian(const std::vector<int>& histogram, int count) {
+    int medianIndex = count / 2;
+    int sum = 0;
+    for (int i = 0; i < 256; ++i) {
+        sum += histogram[i];
+        if (sum > medianIndex) {
+            return static_cast<unsigned char>(i);
+        }
+    }
+    return 0; // Default value (should not be reached)
+}
+
+
+/*==============================================================================
+ *                             GAUSSIAN BLUR FILTER
+ *============================================================================*/
+void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    // Create a Gaussian kernel of specified size and standard deviation
+    float kernel[kernelSize][kernelSize];
+    float kernelSum = 0.0f;
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            kernel[x][y] = exp(-0.5 * (pow(x - kernelSize / 2, 2) + pow(y - kernelSize / 2, 2)) / pow(stdev, 2));
+            kernelSum += kernel[x][y];
+        }
+    }
+    // Normalize the Gaussian kernel
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            kernel[x][y] /= kernelSum;
+        }
+    }
+
+    // Temporary buffer for output (to avoid overwriting the original data)
+    unsigned char *tempData = new unsigned char[width * height * channels];
+    std::memcpy(tempData, data, width * height * channels);
+
+    // Apply the Gaussian blur filter with zero-padding
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y) {
+            for (int c = 0; c < channels; ++c) { // Process all channels (1 to 3)
+                float sum = 0;
+                for (int kx = 0; kx < kernelSize; ++kx) { // Each element in the kernel
+                    for (int ky = 0; ky < kernelSize; ++ky) {
+                        // If the coordinates are outside the image, the pixel is ignored (zero-padding)
+                        int pixelX = x + kx - kernelSize / 2;
+                        int pixelY = y + ky - kernelSize / 2;
+                        if (pixelX >= 0 && pixelX < width && pixelY >= 0 && pixelY < height) {
+                            int pixelIndex = (pixelX * width + pixelY) * channels + c;
+                            sum += data[pixelIndex] * kernel[kx][ky];
+                        }
+                    }
+                }
+                // Weighted sum: combines neighboring pixel values using Gaussian weights
+                tempData[(x * width + y) * channels + c] = static_cast<unsigned char>(sum);
+            }
+        }
+    }
+
+    // Copy the result back to the original image data
+    std::memcpy(data, tempData, width * height * channels);
+    delete[] tempData;
+}   
+
+void Filter::applyEdgeDetection(Image &img, std::string type){
+    std::cout << "Applying edge detection filter: " << type << std::endl;
+    // if type == "Sobel":
+    //     // Sobel edge detection
+    //     Gx = [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]];
+    //     Gy = [[-1, -2, -1], [0, 0, 0], [1, 2, 1]];
+    // else if type == "Prewitt":
+    //     // Prewitt edge detection
+    //     Gx = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]];
+    //     Gy = [[-1, -1, -1], [0, 0, 0], [1, 1, 1]];
+    // else if type == "Scharr":
+    //     // Scharr edge detection
+    //     Gx = [[-3, 0, 3], [-10, 0, 10], [-3, 0, 3]];
+    //     Gy = [[-3, -10, -3], [0, 0, 0], [3, 10, 3]];
+    // else if type == "RobertsCross":
+    //     // Roberts edge detection
+    //     Gx = [[1, 0], [0, -1]];
+    //     Gy = [[0, 1], [-1, 0]];
+    // else:
+    //     std::cerr << "Error: Invalid edge detection type.\n";
+    //     return;
+    
+    // unsigned char *data = img.getData();
+    // int width = img.getWidth();
+    // int height = img.getHeight();
+    // int channels = img.getChannels();
+
+    // Filter::applyGreyscale(img);
+
+    // // create an empty image to store the edge detection result
+    // unsigned char *edgeData = new unsigned char[width * height];
+    int kernelSize = 3;  // default for 3x3 kernels
+    int offset = 1;      // center index for 3x3 kernels
+    int Gx[3][3] = {0};
+    int Gy[3][3] = {0};
+
+    if (type == "Sobel") {
+        int tempGx[3][3] = {
+            { -1,  0,  1 },
+            { -2,  0,  2 },
+            { -1,  0,  1 }
+        };
+        int tempGy[3][3] = {
+            { -1, -2, -1 },
+            {  0,  0,  0 },
+            {  1,  2,  1 }
+        };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) {
+                Gx[i][j] = tempGx[i][j];
+                Gy[i][j] = tempGy[i][j];
+            }
+    }
+    else if (type == "Prewitt") {
+        int tempGx[3][3] = {
+            { -1,  0,  1 },
+            { -1,  0,  1 },
+            { -1,  0,  1 }
+        };
+        int tempGy[3][3] = {
+            { -1, -1, -1 },
+            {  0,  0,  0 },
+            {  1,  1,  1 }
+        };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) {
+                Gx[i][j] = tempGx[i][j];
+                Gy[i][j] = tempGy[i][j];
+            }
+    }
+    else if (type == "Scharr") {
+        int tempGx[3][3] = {
+            { -3,   0,  3 },
+            { -10,  0, 10 },
+            { -3,   0,  3 }
+        };
+        int tempGy[3][3] = {
+            { -3, -10, -3 },
+            {  0,   0,  0 },
+            {  3,  10,  3 }
+        };
+        for (int i = 0; i < 3; ++i)
+            for (int j = 0; j < 3; ++j) {
+                Gx[i][j] = tempGx[i][j];
+                Gy[i][j] = tempGy[i][j];
+            }
+    }
+    else if (type == "RobertsCross") {
+        kernelSize = 2;  // Roberts uses a 2x2 kernel
+        offset = 0;
+        int tempGx[2][2] = {
+            { 1,  0 },
+            { 0, -1 }
+        };
+        int tempGy[2][2] = {
+            { 0,  1 },
+            { -1, 0 }
+        };
+        for (int i = 0; i < 2; ++i)
+            for (int j = 0; j < 2; ++j) {
+                Gx[i][j] = tempGx[i][j];
+                Gy[i][j] = tempGy[i][j];
+            }
+    }
+    else {
+        std::cerr << "Error: Invalid edge detection type.\n";
+        return;
+    }
+
+    // Convert image to grayscale first.
+    Filter::applyGreyscale(img);
+
+    unsigned char *data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels(); // Although the image is grayscale, channels may still be > 1.
+    
+    // Allocate output array (single channel).
+    unsigned char *edgeData = new unsigned char[width * height];
+    //unsigned char *edgeData = (unsigned char *)malloc(width * height * sizeof(unsigned char));
+    // Unrolled convolution for efficiency.
+    if (kernelSize == 3) {
+        // For each pixel (row i, col j)
+        for (int i = 0; i < height; ++i) {
+            for (int j = 0; j < width; ++j) {
+                int sumX = 0, sumY = 0;
+                // Top-left
+                if (i > 0 && j > 0) {
+                    int v = data[((i - 1) * width + (j - 1)) * channels];
+                    sumX += v * Gx[0][0];
+                    sumY += v * Gy[0][0];
+                }
+                // Top-center
+                if (i > 0) {
+                    int v = data[((i - 1) * width + j) * channels];
+                    sumX += v * Gx[0][1];
+                    sumY += v * Gy[0][1];
+                }
+                // Top-right
+                if (i > 0 && j < width - 1) {
+                    int v = data[((i - 1) * width + (j + 1)) * channels];
+                    sumX += v * Gx[0][2];
+                    sumY += v * Gy[0][2];
+                }
+                // Middle-left
+                if (j > 0) {
+                    int v = data[(i * width + (j - 1)) * channels];
+                    sumX += v * Gx[1][0];
+                    sumY += v * Gy[1][0];
+                }
+                // Center
+                {
+                    int v = data[(i * width + j) * channels];
+                    sumX += v * Gx[1][1];
+                    sumY += v * Gy[1][1];
+                }
+                // Middle-right
+                if (j < width - 1) {
+                    int v = data[(i * width + (j + 1)) * channels];
+                    sumX += v * Gx[1][2];
+                    sumY += v * Gy[1][2];
+                }
+                // Bottom-left
+                if (i < height - 1 && j > 0) {
+                    int v = data[((i + 1) * width + (j - 1)) * channels];
+                    sumX += v * Gx[2][0];
+                    sumY += v * Gy[2][0];
+                }
+                // Bottom-center
+                if (i < height - 1) {
+                    int v = data[((i + 1) * width + j) * channels];
+                    sumX += v * Gx[2][1];
+                    sumY += v * Gy[2][1];
+                }
+                // Bottom-right
+                if (i < height - 1 && j < width - 1) {
+                    int v = data[((i + 1) * width + (j + 1)) * channels];
+                    sumX += v * Gx[2][2];
+                    sumY += v * Gy[2][2];
+                }
+                // Compute the 2-norm (Euclidean magnitude) of the gradient.
+                int magnitude = static_cast<int>(std::sqrt(sumX * sumX + sumY * sumY));
+                if (magnitude > 255)
+                    magnitude = 255;
+                edgeData[i * width + j] = static_cast<unsigned char>(magnitude);
+            }
+        }
+    } 
+    else if (kernelSize == 2) {
+        // Unrolled convolution for Roberts Cross (2x2 kernel).
+        for (int i = 0; i < height; ++i) {
+            for (int j = 0; j < width; ++j) {
+                int sumX = 0, sumY = 0;
+                // Top-left (always valid)
+                {
+                    int v = data[(i * width + j) * channels];
+                    sumX += v * Gx[0][0];
+                    sumY += v * Gy[0][0];
+                }
+                // Top-right
+                if (j < width - 1) {
+                    int v = data[(i * width + (j + 1)) * channels];
+                    sumX += v * Gx[0][1];
+                    sumY += v * Gy[0][1];
+                }
+                // Bottom-left
+                if (i < height - 1) {
+                    int v = data[((i + 1) * width + j) * channels];
+                    sumX += v * Gx[1][0];
+                    sumY += v * Gy[1][0];
+                }
+                // Bottom-right
+                if (i < height - 1 && j < width - 1) {
+                    int v = data[((i + 1) * width + (j + 1)) * channels];
+                    sumX += v * Gx[1][1];
+                    sumY += v * Gy[1][1];
+                }
+                int magnitude = static_cast<int>(std::sqrt(sumX * sumX + sumY * sumY));
+                if (magnitude > 255)
+                    magnitude = 255;
+                edgeData[i * width + j] = static_cast<unsigned char>(magnitude);
+            }
+        }
+    }
+    img.setChannels(1);
+    img.setData(edgeData);
+    
+
+    
+}
+
+
+// ====== 3D GAUSSIAN BLUR FILTER ======
+void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+
+    // create a 3D Gaussian kernel of specified size and standard deviation
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+    std::vector<std::vector<std::vector<float>>> kernel3D(
+        kernelSize, std::vector<std::vector<float>>(kernelSize, std::vector<float>(kernelSize))
+    );
+    float kernelSum = 0.0f;
+    int halfSize = kernelSize / 2;
+    float stdevSquared = stdev * stdev;
+
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            for (int z = 0; z < kernelSize; ++z) {
+                float dx = static_cast<float>(x - halfSize);
+                float dy = static_cast<float>(y - halfSize);
+                float dz = static_cast<float>(z - halfSize);
+                kernel3D[x][y][z] = std::exp(-0.5f * (dx * dx + dy * dy + dz * dz) / stdevSquared);
+                kernelSum += kernel3D[x][y][z];
+            }
+        }
+    }
+    // normalize the 3D Gaussian kernel
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            for (int z = 0; z < kernelSize; ++z) {
+                kernel3D[x][y][z] /= kernelSum;
+            }
+        }
+    }
+
+    // temporary volume for storing the blurred output
+    Volume tempVol = vol;
+
+    // apply the 3D Gaussian blur filter with zero-padding
+    for (int x = 0; x < depth; ++x) {
+        for (int y = 0; y < height; ++y) {
+            for (int z = 0; z < width; ++z) {
+                for (int c = 0; c < std::min(channels, 3); ++c) { // process only RGB channels
+                    float sum = 0.0f;
+                    
+                    for (int kx = 0; kx < kernelSize; ++kx) {
+                        for (int ky = 0; ky < kernelSize; ++ky) {
+                            for (int kz = 0; kz < kernelSize; ++kz) {
+                                int pixelX = x + kx - halfSize;
+                                int pixelY = y + ky - halfSize;
+                                int pixelZ = z + kz - halfSize;
+
+                                unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
+                                sum += voxelValue * kernel3D[kx][ky][kz];
+                            }
+                        }
+                    }
+
+                    tempVol.setVoxel(x, y, z, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+
+    // copy the result back to the original volume
+    vol = tempVol;
+}
+
+
+// ====== 3D MEDIAN BLUR FILTER ======
+void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
+    // Check kernel size
+    if (kernelSize < 1) {
+        std::cerr << "Error: Kernel size must be positive." << std::endl;
+        return;
+    }
+    // If kernel size is even, adjust to next odd number
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+    int half = kernelSize / 2;
+
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+
+    // Temporary volume for storing the blurred output
+    Volume tempVol = vol;
+
+    // Use a sliding window to apply median filter
+    for (int x = 0; x < depth; ++x) {
+        for (int y = 0; y < height; ++y) {
+            for (int z = 0; z < width; ++z) {
+                // For each channel
+                for (int c = 0; c < channels; ++c) {
+                    std::vector<unsigned char> neighborhood;
+
+                    // Collect the voxel values in the 3D neighborhood
+                    for (int kx = -half; kx <= half; ++kx) {
+                        for (int ky = -half; ky <= half; ++ky) {
+                            for (int kz = -half; kz <= half; ++kz) {
+                                int pixelX = x + kx;
+                                int pixelY = y + ky;
+                                int pixelZ = z + kz;
+
+                                // Check if the voxel is within the volume boundaries
+                                if (pixelX >= 0 && pixelX < depth &&
+                                    pixelY >= 0 && pixelY < height &&
+                                    pixelZ >= 0 && pixelZ < width) {
+                                    unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
+                                    neighborhood.push_back(voxelValue);
+                                }
+                            }
+                        }
+                    }
+
+                    // Sort the neighborhood values using QuickSort
+                    quickSort(neighborhood, 0, neighborhood.size() - 1);
+
+                    // Find the median value
+                    int medianIndex = neighborhood.size() / 2;
+                    unsigned char medianValue = neighborhood[medianIndex];
+
+                    // Store the median value in the temporary volume
+                    tempVol.setVoxel(x, y, z, medianValue, c);
+                }
+            }
+        }
+    }
+
+    // Copy the result back to the original volume
+    vol = tempVol;
+}
+
+
+// ====== Convolutional FILTER for Image Sharpening ======
+void Filter::applySharpening(Image& img) {
+    // Get image information
+    unsigned char* data = img.getData();
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    // Check the channel1, 3, 4
+    if (channels != 1 && channels != 3 && channels != 4) {
+        std::cerr << "Error: Unsupported number of channels (" << channels << "). Sharpening not applicable.\n";
+        return;
+    }
+
+    std::vector<unsigned char> newData(width * height * channels);
+
+    // 3¡Á3 Laplacian Kernel
+    const int kernel[9] = {
+         0, -1,  0,
+        -1,  4, -1,
+         0, -1,  0
+    };
+
+    // Precompute convolution offset indices to avoid inner loops
+    const int offset[9] = {
+        -width - 1, -width, -width + 1,
+        -1,         0,        1,
+         width - 1,  width,  width + 1
+    };
+
+    // Iterate over all pixels
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            int centerIdx = (y * width + x) * channels;
+
+            for (int c = 0; c < channels; ++c) {
+                // Keep Alpha channel
+                if (channels == 4 && c == 3) {
+                    newData[centerIdx + c] = data[centerIdx + c];
+                    continue;
+                }
+
+                int sum = 0;
+
+                // Apply the 3x3 convolution kernel using precomputed offset indices
+                for (int i = 0; i < 9; ++i) {
+                    int neighborX = x + (i % 3 - 1);
+                    int neighborY = y + (i / 3 - 1);
+
+                    // Boundary check to prevent accessing out-of-bounds pixels
+                    if (neighborX >= 0 && neighborX < width && neighborY >= 0 && neighborY < height) {
+                        int neighborIdx = centerIdx + offset[i] * channels + c;
+                        sum += data[neighborIdx] * kernel[i];
+                    }
+                }
+
+                // I_sharp = I_original + G
+                int sharpValue = data[centerIdx + c] + sum;
+
+                // Range in 0-255
+                newData[centerIdx + c] = static_cast<unsigned char>(std::max(0, std::min(255, sharpValue)));
+            }
+        }
+    }
+
+    // Update the original image data
+    std::copy(newData.begin(), newData.end(), data);
+}
+
+
+// ====== HELPER SORTING QuickSort IMPLEMENTATION ======
+// Partition function for QuickSort
+int Filter::partition(std::vector<unsigned char>& arr, int low, int high) {
+    unsigned char pivot = arr[high]; // Choose the last element as the pivot
+    int i = low - 1; // Index of the smaller element
+
+    for (int j = low; j < high; ++j) {
+        // If the current element is smaller than or equal to the pivot
+        if (arr[j] <= pivot) {
+            i++; // Increment the index of the smaller element
+            std::swap(arr[i], arr[j]);
+        }
+    }
+    // Swap the pivot element with the element at i+1
+    std::swap(arr[i + 1], arr[high]);
+    return i + 1; // Return the partition index
+}
+
+// QuickSort function
+void Filter::quickSort(std::vector<unsigned char>& arr, int low, int high) {
+    if (low < high) {
+        // Partition the array and get the partition index
+        int pi = partition(arr, low, high);
+
+        // Recursively sort the elements before and after partition
+        quickSort(arr, low, pi - 1);
+        quickSort(arr, pi + 1, high);
     }
 }

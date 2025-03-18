@@ -1,65 +1,173 @@
-// ./build/APImageFilters -i Images/tienshan.png -g output.png  // A minimal example file showing how to include the stb image headers,
-// and how to read and write image files using these headers.
-//
-// Compilation with (e.g.): g++-14 main.cpp -o main
-//
-// Written by T.M. Davison (2023-25)
-
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
 
 #include <iostream>
-
+#include <unordered_map>
+#include <vector>
+#include <sstream>
 #include "Image.h"
+#include "Volume.h"
 #include "Filter.h"
-// #include "Volume.h"
-// #include "Projection.h"
-// #include "Slice.h"
+#include "Projection.h"
+#include "Slice.h"
 
-#include <string>
+class APImageFilters {
+public:
+    void process(int argc, char* argv[]);
 
-int main(int argc, char* argv[]) {
+private:
+    std::unordered_map<std::string, std::vector<std::string>> options;
+    std::string input_file, output_file;
+    std::string volume_directory;
+    std::string processed_volume_dir = "ProcessedVolume";
+    bool is_volume = false;
+
+    void parseArguments(int argc, char* argv[]);
+    void processImage();
+    void processVolume();
+};
+
+void APImageFilters::parseArguments(int argc, char* argv[]) {
     if (argc < 4) {
-        std::cerr << "Usage: " << argv[0] << " -i <input_image> -g <output_image>\n";
-        return 1;
+        std::cerr << "Usage: ./APImageFilters (-i <image> | -d <volume>) [options] <output_image>" << std::endl;
+        exit(EXIT_FAILURE);
+    }
+    
+    for (int i = 1; i < argc - 1; ++i) {
+        std::string arg = argv[i];
+        
+        if (arg == "-i" && i + 1 < argc) {
+            input_file = argv[++i];
+        } else if (arg == "-d" && i + 1 < argc) {
+            volume_directory = argv[++i];
+            is_volume = true;
+        } else if (arg[0] == '-') {
+            std::vector<std::string> values;
+            while (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+                values.push_back(argv[++i]);
+            }
+            options[arg] = values;
+        }
+    }
+    
+    output_file = argv[argc - 1];
+}
+
+void APImageFilters::process(int argc, char* argv[]) {
+    parseArguments(argc, argv);
+    if (is_volume) {
+        processVolume();
+    } else {
+        processImage();
+    }
+}
+
+void APImageFilters::processImage() {
+    Image img(input_file);
+    if (!img.getData()) {
+        std::cerr << "Failed to load image: " << input_file << std::endl;
+        return;
     }
 
-    std::string inputFile, outputFile;
-    bool applyGreyscale = false;
-
-    for (int i = 1; i < argc; ++i) {
-        std::string arg = argv[i];
-
-        if (arg == "-i" && i + 1 < argc) {
-            inputFile = argv[++i];
-        } else if (arg == "-g" || arg == "--greyscale") {
-            applyGreyscale = true;
-        } else {
-            outputFile = arg;  // Last argument should be output file
+    for (const auto& opt : options) {
+        if (opt.first == "-g" || opt.first == "--greyscale") {
+            Filter::applyGreyscale(img);
+        } else if (opt.first == "-b" || opt.first == "--brightness") {
+            Filter::applyBrightness(img, std::stoi(opt.second[0]));
+        } else if (opt.first == "-h" || opt.first == "--histogram") {
+            std::string type = (opt.second.empty()) ? "HSV" : opt.second[0];
+            Filter::applyHistogramEqualization(img, type);
+        } else if (opt.first == "-r" || opt.first == "--blur") {
+            if (opt.second.size() >= 2) {
+                std::string type = opt.second[0];
+                int size = std::stoi(opt.second[1]);
+                float stdev = (opt.second.size() == 3) ? std::stof(opt.second[2]) : 1.0f;
+                if (type == "Gaussian") {
+                    Filter::applyGaussianBlur(img, size, stdev);
+                } else if (type == "Box") {
+                    Filter::applyBoxBlur(img, size);
+                } else if (type == "Median") {
+                    Filter::applyMedianBlur(img, size);
+                }
+            }
+        } else if (opt.first == "-e" || opt.first == "--edge") {
+            Filter::applyEdgeDetection(img, opt.second[0]);
+        } else if (opt.first == "-p" || opt.first == "--sharpen") {
+            Filter::applySharpening(img);
+        } else if (opt.first == "-n" || opt.first == "--saltpepper") {
+            Filter::applySaltPepperNoise(img, std::stof(opt.second[0]));
+        } else if (opt.first == "-t" || opt.first == "--threshold") {
+            int threshold_value = std::stoi(opt.second[0]);
+            std::string type = (opt.second.size() > 1) ? opt.second[1] : "HSV";
+            Filter::applyThreshold(img, threshold_value, type);
         }
     }
 
-    if (inputFile.empty() || outputFile.empty()) {
-        std::cerr << "Error: Missing input or output file.\n";
-        return 1;
+    img.save(output_file);
+}
+
+void APImageFilters::processVolume() {
+    std::string processed_volume_path = processed_volume_dir + "/processed_volume";
+    Volume vol(volume_directory);
+    if (!vol.getData()) {
+        std::cerr << "Failed to load volume: " << volume_directory << std::endl;
+        return;
     }
 
-    // Load image
-    Image img(inputFile);
-    if (!img.getData()) {
-        return 1;  // Image loading failed
+    if (options.count("-r") || options.count("--blur")) {
+        auto blurArgs = options["-r"];
+        if (blurArgs.size() >= 2) {
+            std::string type = blurArgs[0];
+            int size = std::stoi(blurArgs[1]);
+            float stdev = (blurArgs.size() == 3) ? std::stof(blurArgs[2]) : 1.0f;
+            if (type == "Gaussian") {
+                Filter::applyGaussianBlur3D(vol, size, stdev);
+            } else if (type == "Median") {
+                Filter::applyMedianBlur3D(vol, size);
+            }
+            vol.save(processed_volume_path);
+            std::cout << "Saved blurred volume to " << processed_volume_path << "\n";
+        }
     }
 
-    // Apply greyscale filter if specified
-    if (applyGreyscale) {
-        Filter::applyGreyscale(img);
+    std::unique_ptr<Image> result;
+    if (options.count("-s") || options.count("--slice")) {
+        auto sliceArgs = options["-s"];
+        if (sliceArgs.size() == 2) {
+            std::string plane = sliceArgs[0];
+            int index = std::stoi(sliceArgs[1]);
+            if (plane == "XY") {
+                result = Slice::extractXY(vol, index);
+            } else if (plane == "XZ") {
+                result = Slice::extractXZ(vol, index);
+            } else if (plane == "YZ") {
+                result = Slice::extractYZ(vol, index);
+            }
+        }
     }
+    if (options.count("-p") || options.count("--projection")) {
+        auto projArgs = options["-p"];
+        if (!projArgs.empty()) {
+            std::string type = projArgs[0];
+            int minZ = 1, maxZ = 0;
+            if (projArgs.size() >= 3) {
+                minZ = std::stoi(projArgs[1]);
+                maxZ = std::stoi(projArgs[2]);
+            }
+            result = Projection::orthographicProjection(vol, type, minZ, maxZ);
+        }
+    }
+    
+    if (result && result->getData()) {
+        result->save(output_file);
+        std::cout << "Saved volume result to " << output_file << "\n";
+    }
+}
 
-    // Save the modified image
-    img.save(outputFile);
-    std::cout << "Processed image saved to " << outputFile << std::endl;
-
+int main(int argc, char* argv[]) {
+    APImageFilters app;
+    app.process(argc, argv);
     return 0;
 }
