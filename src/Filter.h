@@ -47,9 +47,15 @@ public:
                      int width, int height, int channels, int c, int y, int x, int kernelSize);
     static unsigned char findMedian(const std::vector<int>& histogram, int count);
     
-
-    // Gaussian Blur filter
-    static void applyGaussianBlur(Image &img, int kernelSize, float stdev);
+    // Gaussian Blur filter, and auxiliary functions
+    static void applyGaussianBlur(Image& img, int kernelSize, float stdev);
+    static std::vector<float> createGaussianKernel1D(int kernelSize, float stdev);
+    static void applyGaussianBlur1DHorizontal(const unsigned char* input, unsigned char* output,
+        int width, int height, int channels,
+        const std::vector<float>& kernel);
+    static void applyGaussianBlur1DVertical(const unsigned char* input, unsigned char* output,
+        int width, int height, int channels,
+        const std::vector<float>& kernel);
 
     // Edge detection filter
     static void applyEdgeDetection(Image &img, std::string type);
