@@ -12,6 +12,8 @@
 #include "Volume.h"
 #include "Slice.h"
 
+#include "Projection.h"
+
 int main(int argc, char* argv[]) {
     if (argc < 4) {
         std::cerr << "Usage: " << argv[0] 
@@ -122,10 +124,36 @@ int main(int argc, char* argv[]) {
                     std::cout << "Saved slice " << slicePlane << " at " << sliceConstant << " to " << outputFile << "\n";
                 }
             }
-        } else if (arg == "-p" || arg == "--projection") {
-            if (i + 1 < argc) {
+        } else if (arg == "-P" || arg == "--projection") {
+            // Here use "P", should change later
+            if (i + 2 < argc) {
+                // MIP, MinIP, meanAIP, medianAIP
                 projectionType = argv[++i];
-                std::cout << "Work in Progress: Volume projection (" << projectionType << ")\n";
+                Volume vol(volumeDirectory);
+                if (!vol.getData()) {
+                    std::cerr << "Failed to load volume for projection.\n";
+                    return 1;
+                }
+                outputFile = argv[++i];
+
+                // Function call
+                std::unique_ptr<Image> projImage =
+                    Projection::orthographicProjection(vol, projectionType);
+
+                // Save
+                if (projImage && projImage->getData()) {
+                    projImage->save(outputFile);
+                    std::cout << "Saved " << projectionType
+                        << " projection to " << outputFile << "\n";
+                }
+                else {
+                    std::cerr << "Projection failed or empty result.\n";
+                }
+            }
+            else {
+                std::cerr << "Error: Missing parameters for projection. "
+                    << "Usage: -P <type> <output_file>\n";
+                return 1;
             }
         } else {
             outputFile = arg;
