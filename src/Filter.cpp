@@ -655,15 +655,70 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
 
 // ====== 3D MEDIAN BLUR FILTER ======
 void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
-    // if kernel size is even, adjust to next odd number
+    // Check kernel size
+    if (kernelSize < 1) {
+        std::cerr << "Error: Kernel size must be positive." << std::endl;
+        return;
+    }
+    // If kernel size is even, adjust to next odd number
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
+    int half = kernelSize / 2;
 
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
 
+    // Temporary volume for storing the blurred output
+    Volume tempVol = vol;
+
+    // Use a sliding window to apply median filter
+    for (int x = 0; x < depth; ++x) {
+        for (int y = 0; y < height; ++y) {
+            for (int z = 0; z < width; ++z) {
+                // For each channel
+                for (int c = 0; c < channels; ++c) {
+                    std::vector<unsigned char> neighborhood;
+
+                    // Collect the voxel values in the 3D neighborhood
+                    for (int kx = -half; kx <= half; ++kx) {
+                        for (int ky = -half; ky <= half; ++ky) {
+                            for (int kz = -half; kz <= half; ++kz) {
+                                int pixelX = x + kx;
+                                int pixelY = y + ky;
+                                int pixelZ = z + kz;
+
+                                // Check if the voxel is within the volume boundaries
+                                if (pixelX >= 0 && pixelX < depth &&
+                                    pixelY >= 0 && pixelY < height &&
+                                    pixelZ >= 0 && pixelZ < width) {
+                                    unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
+                                    neighborhood.push_back(voxelValue);
+                                }
+                            }
+                        }
+                    }
+
+                    // Sort the neighborhood values using QuickSort
+                    quickSort(neighborhood, 0, neighborhood.size() - 1);
+
+                    // Find the median value
+                    int medianIndex = neighborhood.size() / 2;
+                    unsigned char medianValue = neighborhood[medianIndex];
+
+                    // Store the median value in the temporary volume
+                    tempVol.setVoxel(x, y, z, medianValue, c);
+                }
+            }
+        }
+    }
+
+    // Copy the result back to the original volume
+    vol = tempVol;
 }
-
 
 
 // ====== Convolutional FILTER for Image Sharpening ======
