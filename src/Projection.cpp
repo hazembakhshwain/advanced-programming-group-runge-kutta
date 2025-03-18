@@ -126,8 +126,8 @@ std::unique_ptr<Image> Projection::orthographicProjection(
                 else if (type == "MinIP") {
                     projectedValue = *std::min_element(values.begin(), values.end());
                 }
-                // Mean intensity projection, meanAIP
-                else if (type == "meanAIP") {
+                // Mean intensity projection, AIP
+                else if (type == "AIP") {
                     double sum = std::accumulate(values.begin(), values.end(), 0.0);
                     double mean = sum / static_cast<double>(values.size());
                     projectedValue = static_cast<unsigned char>(std::round(mean));
