@@ -289,20 +289,23 @@ void Filter::applyHistogramEqualization(Image &img, std::string type) {
     }
 }
 
-// ====== BOX BLUR FILTER ======
+/*==============================================================================
+ *                             BOX BLUR FILTER
+ *============================================================================*/
 void Filter::applyBoxBlur(Image& img, int kernelSize) {
     /**
      * Optimised Separable Box Blur filter using two passes (horizontal and vertical).
      * Also uses a sliding window to compute the average pixel value.
      * Which avoids redundant calculations by reusing intermediate results.
      * 
-     * Has a complexity of O(2k) where k is the kernel size.
+     * Applying the kernel per each pixel has time complexity of O(2k) where k is the kernel size.
      * Unoptimised version has a complexity of O(k^2), much slower for large kernels.
      * 
      * @param img The input image to be blurred
      * @param kernelSize The size of the kernel (odd number)
      * NOTE: The kernel size must be an odd number.
      */
+
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
@@ -409,64 +412,57 @@ void Filter::verticalBoxBlur(unsigned char* input, unsigned char* output, int wi
 /*==============================================================================
  *                             MEDIAN BLUR FILTER
  *============================================================================*/
-void Filter::applyMedianBlur(Image &img, int kernelSize) {
-    // Check kernel size
-    if (kernelSize < 1) {
+void Filter::applyMedianBlur(Image& img, int kernelSize) {
+    /**
+     * Median Blur filter using a sliding window approach.
+     * The median value is calculated from the histogram of pixel intensities to avoid sorting.
+     * The window slides over the image, updating the histogram efficiently.
+     * 
+     * @param img The input image to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * NOTE: The kernel size must be an odd number.
+     */
+
+    if (kernelSize < 1) { // kernel size check
         std::cerr << "Error: Kernel size must be positive." << std::endl;
         return;
     }
-    // If kernel size is even, adjust to next odd number
-    if (kernelSize % 2 == 0) {
+    if (kernelSize % 2 == 0) { // kernel size must be an odd nubmer
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
-
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
     unsigned char* inputData = img.getData();
+
+    // temporary buffer for output
+    unsigned char* tempData = new unsigned char[width * height * channels];
+
     int halfKernel = kernelSize / 2;
+    std::vector<int> histogram(256, 0); // Histogram for 8-bit pixel values
+    int count = 0;
 
-    if (!inputData) {
-        std::cerr << "Error: No image data available for median blur." << std::endl;
-        return;
-    }
+    // Iterate over each channel
+    for (int c = 0; c < channels; ++c) {
+        // Iterate over each row
+        for (int y = 0; y < height; ++y) {
+            // Initialize the histogram for the first window in the row
+            initializeHistogram(inputData, histogram, count, width, height, channels, c, y, 0, kernelSize);
 
-    // Temporary buffer for output (to avoid overwriting the original data)
-    unsigned char *tempData = new unsigned char[width * height * channels];
-    std::memcpy(tempData, inputData, width * height * channels);
+            // Process each pixel in the row
+            for (int x = 0; x < width; ++x) {
+                // Find the median from the histogram
+                unsigned char medianValue = findMedian(histogram, count);
 
-    // Use a sliding window to apply median filter
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            // For each channel
-            for (int c = 0; c < channels; ++c) {
-                std::vector<unsigned char> neighborhood;
-
-                // Collect the pixel values in the neighborhood
-                for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
-                    for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
-                        int nx = x + kx;
-                        int ny = y + ky;
-
-                        // Check if the pixel is within the image boundaries
-                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-                            int idx = (ny * width + nx) * channels + c;
-                            neighborhood.push_back(inputData[idx]);
-                        }
-                    }
-                }
-
-                // Sort the neighborhood values using QuickSort
-                quickSort(neighborhood, 0, neighborhood.size() - 1);
-
-                // Find the median value
-                int medianIndex = neighborhood.size() / 2;
-                unsigned char medianValue = neighborhood[medianIndex];
-
-                // Store the median value in the new data buffer
+                // Store the median value
                 int index = (y * width + x) * channels + c;
                 tempData[index] = medianValue;
+
+                // Slide the window: update the histogram
+                if (x + halfKernel + 1 < width) {
+                    updateHistogram(inputData, histogram, count, width, height, channels, c, y, x, kernelSize);
+                }
             }
         }
     }
@@ -475,6 +471,74 @@ void Filter::applyMedianBlur(Image &img, int kernelSize) {
     std::memcpy(inputData, tempData, width * height * channels);
     delete[] tempData;
 }
+
+// Auxiliary function to initialize the histogram for the first window in a row
+void Filter::initializeHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
+    int width, int height, int channels, int c, int y, int xStart, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    count = 0;
+    std::fill(histogram.begin(), histogram.end(), 0); // Reset histogram
+
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+            int nx = xStart + kx;
+            int ny = y + ky;
+
+            if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                int idx = (ny * width + nx) * channels + c;
+                histogram[inputData[idx]]++;
+                count++;
+            }
+        }
+    }
+}
+
+// Auxiliary function to update the histogram as the window slides
+void Filter::updateHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
+int width, int height, int channels, int c, int y, int x, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+
+    // Remove the leftmost column
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        int ny = y + ky;
+        if (ny >= 0 && ny < height) {
+            int leftX = x - halfKernel - 1;
+            
+            if (leftX >= 0) {
+                int leftIdx = (ny * width + leftX) * channels + c;
+                histogram[inputData[leftIdx]]--;
+                count--;
+            }
+        }
+    }
+
+    // Add the rightmost column
+    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+        int ny = y + ky;
+        if (ny >= 0 && ny < height) {
+        int rightX = x + halfKernel;
+            if (rightX < width) {
+                int rightIdx = (ny * width + rightX) * channels + c;
+                histogram[inputData[rightIdx]]++;
+                count++;
+            }
+        }
+    }
+}
+
+// Auxiliary function to find the median from the histogram
+unsigned char Filter::findMedian(const std::vector<int>& histogram, int count) {
+    int medianIndex = count / 2;
+    int sum = 0;
+    for (int i = 0; i < 256; ++i) {
+        sum += histogram[i];
+        if (sum > medianIndex) {
+            return static_cast<unsigned char>(i);
+        }
+    }
+    return 0; // Default value (should not be reached)
+}
+
 
 /*==============================================================================
  *                             GAUSSIAN BLUR FILTER

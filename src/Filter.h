@@ -34,13 +34,19 @@ public:
     // type: 0 = HSV value channel (default), 1 = HSL luminance channel
     static void applyHistogramEqualization(Image &img, std::string type="HSV");
 
-    // Box Blur filter
+    // Box Blur filter, and auxiliary functions
     static void applyBoxBlur(Image& img, int kernelSize);
     static void horizontalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize);
     static void verticalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize);
 
-    // Median Blur filter
-    static void applyMedianBlur(Image &img, int kernelSize);
+    // Median Blur filter, and auxiliary functions
+    static void applyMedianBlur(Image& img, int kernelSize);
+    static void initializeHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
+        int width, int height, int channels, int c, int y, int xStart, int kernelSize);
+    static void updateHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
+                     int width, int height, int channels, int c, int y, int x, int kernelSize);
+    static unsigned char findMedian(const std::vector<int>& histogram, int count);
+    
 
     // Gaussian Blur filter
     static void applyGaussianBlur(Image &img, int kernelSize, float stdev);
