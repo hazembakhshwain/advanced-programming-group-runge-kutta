@@ -135,7 +135,6 @@ int main(int argc, char* argv[]) {
                     return 1;
                 }
                 outputFile = argv[++i];
-
                 // Function call
                 std::unique_ptr<Image> projImage =
                     Projection::orthographicProjection(vol, projectionType);
