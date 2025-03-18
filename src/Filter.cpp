@@ -304,12 +304,7 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
     int height = img.getHeight();
     int channels = img.getChannels();
 
-    if (channels < 3) {
-        std::cerr << "Error: Image does not have RGB channels. Gaussian blur not applied.\n";
-        return;
-    }
-
-    // create a Gaussian kernel of specified size and standard deviation
+    // Create a Gaussian kernel of specified size and standard deviation
     float kernel[kernelSize][kernelSize];
     float kernelSum = 0.0f;
     for (int x = 0; x < kernelSize; ++x) {
@@ -318,25 +313,25 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
             kernelSum += kernel[x][y];
         }
     }
-    // normalise the Gaussian kernel
+    // Normalize the Gaussian kernel
     for (int x = 0; x < kernelSize; ++x) {
         for (int y = 0; y < kernelSize; ++y) {
             kernel[x][y] /= kernelSum;
         }
     }
 
-    // temporary buffer for output (to avoid overwriting the original data)
+    // Temporary buffer for output (to avoid overwriting the original data)
     unsigned char *tempData = new unsigned char[width * height * channels];
     std::memcpy(tempData, data, width * height * channels);
 
-    // apply the Guassian blur filter with zero-padding
+    // Apply the Gaussian blur filter with zero-padding
     for (int x = 0; x < height; ++x) {
         for (int y = 0; y < width; ++y) {
-            for (int c = 0; c < std::min(channels, 3); ++c) { // each pixel in x,y and each channel
+            for (int c = 0; c < channels; ++c) { // Process all channels (1 to 3)
                 float sum = 0;
-                for (int kx = 0; kx < kernelSize; ++kx) { // each element in the kernel
+                for (int kx = 0; kx < kernelSize; ++kx) { // Each element in the kernel
                     for (int ky = 0; ky < kernelSize; ++ky) {
-                        // if the coordinates are outside the image, the pixel is ignored - equivalent to zero-padding
+                        // If the coordinates are outside the image, the pixel is ignored (zero-padding)
                         int pixelX = x + kx - kernelSize / 2;
                         int pixelY = y + ky - kernelSize / 2;
                         if (pixelX >= 0 && pixelX < height && pixelY >= 0 && pixelY < width) {
@@ -345,13 +340,13 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
                         }
                     }
                 }
-                // weighted sum: combines neighboring pixel values using Gaussian weights to compute the new pixel value
+                // Weighted sum: combines neighboring pixel values using Gaussian weights
                 tempData[(x * width + y) * channels + c] = static_cast<unsigned char>(sum);
             }
         }
     }
 
-    // copy the result back to the original image data
+    // Copy the result back to the original image data
     std::memcpy(data, tempData, width * height * channels);
     delete[] tempData;
 }
@@ -586,6 +581,92 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
 
     
 }
+
+
+// ====== 3D GAUSSIAN BLUR FILTER ======
+void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+
+    std::cout << "Applying 3D Gaussian blur filter with kernel size " << kernelSize
+              << " and standard deviation " << stdev << std::endl;
+    std::cout << "Volume dimensions: " << width << "x" << height << "x" << depth << std::endl;
+    std::cout << "Number of channels: " << channels << std::endl;
+    if (channels < 3) {
+        std::cerr << "Error: Image does not have RGB channels. 3D Gaussian blur not applied.\n";
+        return;
+    }
+
+    // Create a 3D Gaussian kernel of specified size and standard deviation
+    std::vector<std::vector<std::vector<float>>> kernel3D(
+        kernelSize, std::vector<std::vector<float>>(kernelSize, std::vector<float>(kernelSize))
+    );
+    float kernelSum = 0.0f;
+    int halfSize = kernelSize / 2;
+    float stdevSquared = stdev * stdev;
+
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            for (int z = 0; z < kernelSize; ++z) {
+                float dx = static_cast<float>(x - halfSize);
+                float dy = static_cast<float>(y - halfSize);
+                float dz = static_cast<float>(z - halfSize);
+                kernel3D[x][y][z] = std::exp(-0.5f * (dx * dx + dy * dy + dz * dz) / stdevSquared);
+                kernelSum += kernel3D[x][y][z];
+            }
+        }
+    }
+
+    // Normalize the 3D Gaussian kernel
+    for (int x = 0; x < kernelSize; ++x) {
+        for (int y = 0; y < kernelSize; ++y) {
+            for (int z = 0; z < kernelSize; ++z) {
+                kernel3D[x][y][z] /= kernelSum;
+            }
+        }
+    }
+
+    // Temporary volume for storing the blurred output
+    Volume tempVol = vol;
+
+    // Apply the 3D Gaussian blur filter with zero-padding
+    for (int x = 0; x < depth; ++x) {
+        for (int y = 0; y < height; ++y) {
+            for (int z = 0; z < width; ++z) {
+                for (int c = 0; c < std::min(channels, 3); ++c) { // Process only RGB channels
+                    float sum = 0.0f;
+                    
+                    for (int kx = 0; kx < kernelSize; ++kx) {
+                        for (int ky = 0; ky < kernelSize; ++ky) {
+                            for (int kz = 0; kz < kernelSize; ++kz) {
+                                int pixelX = x + kx - halfSize;
+                                int pixelY = y + ky - halfSize;
+                                int pixelZ = z + kz - halfSize;
+
+                                unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
+                                sum += voxelValue * kernel3D[kx][ky][kz];
+                            }
+                        }
+                    }
+
+                    tempVol.setVoxel(x, y, z, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+
+    // Copy the result back to the original volume
+    vol = tempVol;
+}
+
+
+// ====== 3D MEDIAN BLUR FILTER ======
+void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
+
+}
+
 
 
 // ====== Convolutional FILTER for Image Sharpening ======

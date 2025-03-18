@@ -2,6 +2,7 @@
 #define FILTER_H
 
 #include "Image.h"
+#include "Volume.h"
 #include <iostream>
 #include <cmath>
 #include <cstring>
@@ -38,11 +39,18 @@ public:
     // Edge detection filter
     static void applyEdgeDetection(Image &img, std::string type);
 
+    // 3D Guassian Blur filter
+    static void applyGaussianBlur3D(Volume &vol, int kernelSize, float stdev);
+
+    // 3D Meadian Blur filter
+    static void applyMedianBlur3D(Volume &vol, int kernelSize);
+
 
 
 private:
     // Helper function to compute the average for box blur
     static unsigned char computeBoxBlurAverage(const Image& img, int x, int y, int kernelSize);
+    
 };
 
 #endif
