@@ -1,11 +1,4 @@
-
 #include "Filter.h"
-#include <iostream>
-#include <algorithm>  // For std::max and std::min
-#include <cstdlib>    // For rand()
-#include <cstring>    // For memcpy
-#include <cmath>      // For math functions
-#include <vector>     // For Median Blur
 
 
 Filter::Filter() {}
@@ -174,9 +167,13 @@ unsigned char Filter::computeBoxBlurAverage(const Image& img, int x, int y, int 
 }
 
 void Filter::applyBoxBlur(Image& img, int kernelSize) {
-    if (kernelSize <= 0 || kernelSize % 2 == 0) {
-        std::cerr << "Error: Kernel size must be a positive odd number.\n";
+    if (kernelSize <= 0) {
+        std::cerr << "Error: Kernel size must be a positive number.\n";
         return;
+    }
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
     }
 
     int width = img.getWidth();
@@ -226,21 +223,13 @@ void Filter::applyBoxBlur(Image& img, int kernelSize) {
 }
 
 // ====== MEDIAN BLUR FILTER ======
-
 void Filter::applyMedianBlur(Image &img, int kernelSize) {
-    //this function applies a median filter to the image
-    //parameters:
-    //  img: the image to be processed
-    //  kernelSize: the size of the kernel (must be positive)   
-    //returns:
-    //  void
-    
-    // check kernel size
+    // Check kernel size
     if (kernelSize < 1) {
         std::cerr << "Error: Kernel size must be positive." << std::endl;
         return;
     }
-    // if kernel size is even, adjust to next odd number
+    // If kernel size is even, adjust to next odd number
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
@@ -257,44 +246,48 @@ void Filter::applyMedianBlur(Image &img, int kernelSize) {
         return;
     }
 
-    // copy the original data
-    std::vector<unsigned char> newData(width * height * channels, 0);
+    // Temporary buffer for output (to avoid overwriting the original data)
+    unsigned char *tempData = new unsigned char[width * height * channels];
+    std::memcpy(tempData, inputData, width * height * channels);
 
-    // use a sliding window to apply median filter
+    // Use a sliding window to apply median filter
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            // for each channel
+            // For each channel
             for (int c = 0; c < channels; ++c) {
                 std::vector<unsigned char> neighborhood;
 
-                // collect the pixel values in the neighborhood
+                // Collect the pixel values in the neighborhood
                 for (int ky = -half; ky <= half; ++ky) {
                     for (int kx = -half; kx <= half; ++kx) {
                         int nx = x + kx;
                         int ny = y + ky;
 
-                        // check if the pixel is within the image boundaries
+                        // Check if the pixel is within the image boundaries
                         if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
                             int idx = (ny * width + nx) * channels + c;
                             neighborhood.push_back(inputData[idx]);
                         }
                     }
                 }
-                // sort the neighborhood values
-                std::sort(neighborhood.begin(), neighborhood.end());
+
+                // Sort the neighborhood values using QuickSort
+                quickSort(neighborhood, 0, neighborhood.size() - 1);
+
+                // Find the median value
                 int medianIndex = neighborhood.size() / 2;
                 unsigned char medianValue = neighborhood[medianIndex];
 
+                // Store the median value in the new data buffer
                 int index = (y * width + x) * channels + c;
-                newData[index] = medianValue;
+                tempData[index] = medianValue;
             }
         }
     }
 
-    // copy the new data back to the image
-    for (size_t i = 0; i < newData.size(); ++i) {
-        inputData[i] = newData[i];
-    }
+    // Copy the result back to the original image data
+    std::memcpy(inputData, tempData, width * height * channels);
+    delete[] tempData;
 }
 
 
@@ -305,6 +298,10 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
     int channels = img.getChannels();
 
     // Create a Gaussian kernel of specified size and standard deviation
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
     float kernel[kernelSize][kernelSize];
     float kernelSum = 0.0f;
     for (int x = 0; x < kernelSize; ++x) {
@@ -591,6 +588,10 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
     int channels = vol.getChannels();
 
     // create a 3D Gaussian kernel of specified size and standard deviation
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
     std::vector<std::vector<std::vector<float>>> kernel3D(
         kernelSize, std::vector<std::vector<float>>(kernelSize, std::vector<float>(kernelSize))
     );
@@ -654,6 +655,12 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
 
 // ====== 3D MEDIAN BLUR FILTER ======
 void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
+    // if kernel size is even, adjust to next odd number
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+
 
 }
 
@@ -726,4 +733,35 @@ void Filter::applySharpening(Image& img) {
 
     // Update the original image data
     std::copy(newData.begin(), newData.end(), data);
+}
+
+
+// ====== HELPER SORTING QuickSort IMPLEMENTATION ======
+// Partition function for QuickSort
+int Filter::partition(std::vector<unsigned char>& arr, int low, int high) {
+    unsigned char pivot = arr[high]; // Choose the last element as the pivot
+    int i = low - 1; // Index of the smaller element
+
+    for (int j = low; j < high; ++j) {
+        // If the current element is smaller than or equal to the pivot
+        if (arr[j] <= pivot) {
+            i++; // Increment the index of the smaller element
+            std::swap(arr[i], arr[j]);
+        }
+    }
+    // Swap the pivot element with the element at i+1
+    std::swap(arr[i + 1], arr[high]);
+    return i + 1; // Return the partition index
+}
+
+// QuickSort function
+void Filter::quickSort(std::vector<unsigned char>& arr, int low, int high) {
+    if (low < high) {
+        // Partition the array and get the partition index
+        int pi = partition(arr, low, high);
+
+        // Recursively sort the elements before and after partition
+        quickSort(arr, low, pi - 1);
+        quickSort(arr, pi + 1, high);
+    }
 }
