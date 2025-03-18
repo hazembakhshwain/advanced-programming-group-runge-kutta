@@ -594,10 +594,6 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
               << " and standard deviation " << stdev << std::endl;
     std::cout << "Volume dimensions: " << width << "x" << height << "x" << depth << std::endl;
     std::cout << "Number of channels: " << channels << std::endl;
-    if (channels < 3) {
-        std::cerr << "Error: Image does not have RGB channels. 3D Gaussian blur not applied.\n";
-        return;
-    }
 
     // Create a 3D Gaussian kernel of specified size and standard deviation
     std::vector<std::vector<std::vector<float>>> kernel3D(

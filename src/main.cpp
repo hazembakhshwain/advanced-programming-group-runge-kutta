@@ -137,7 +137,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    if (!isVolumeProcessing) {
+    if (!isVolumeProcessing) { // IMAGE PROCESSING
         Image img(inputFile);
         if (!img.getData()) {
             return 1;
@@ -157,8 +157,19 @@ int main(int argc, char* argv[]) {
         if (applyThreshold) Filter::applyThreshold(img, thresholdValue, thresholdType);
         
         img.save(outputFile);
-    } else {
-        std::cout << "Work in Progress: Volume Processing\n";
+    }
+    else { // VOLUME PROCESSING
+        Volume vol(volumeDirectory);
+        if (!vol.getData()) {
+            return 1;
+        }
+
+        if (applyBlur) {
+            if (blurType == "Gaussian") Filter::applyGaussianBlur3D(vol, blurSize, gaussianBlurStdev);
+            else if (blurType == "Median") Filter::applyMedianBlur3D(vol, blurSize);
+        }
+
+        vol.save(outputFile);
     }
     
     std::cout << "Processing complete: " << outputFile << "\n";
