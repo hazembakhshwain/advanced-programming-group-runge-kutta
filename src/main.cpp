@@ -4,204 +4,170 @@
 #include "stb_image_write.h"
 
 #include <iostream>
-#include <string>
+#include <unordered_map>
 #include <vector>
-
+#include <sstream>
 #include "Image.h"
-#include "Filter.h"
 #include "Volume.h"
+#include "Filter.h"
+#include "Projection.h"
 #include "Slice.h"
 
-#include "Projection.h"
+class APImageFilters {
+public:
+    void process(int argc, char* argv[]);
 
-int main(int argc, char* argv[]) {
+private:
+    std::unordered_map<std::string, std::vector<std::string>> options;
+    std::string input_file, output_file;
+    std::string volume_directory;
+    std::string processed_volume_dir = "ProcessedVolume";
+    bool is_volume = false;
+
+    void parseArguments(int argc, char* argv[]);
+    void processImage();
+    void processVolume();
+};
+
+void APImageFilters::parseArguments(int argc, char* argv[]) {
     if (argc < 4) {
-        std::cerr << "Usage: " << argv[0] 
-                  << " -i <input_image> <filters> <output_image>\n";
-        std::cerr << "  -i <input_image>: Specify input image file\n";
-        std::cerr << "  -d <data_volume>: Specify input volume directory\n";
-        std::cerr << "  -g, --greyscale: Apply greyscale filter\n";
-        std::cerr << "  -b, --brightness <value>: Adjust brightness (-255 to 255)\n";
-        std::cerr << "  -h, --histogram <type>: Apply histogram equalization (HSV, HSL)\n";
-        std::cerr << "  -r, --blur <type> <size> [<stdev>]: Apply blur (Gaussian 5 2.0, Box 7, Median 3)\n";
-        std::cerr << "  -e, --edge <type>: Apply edge detection (Sobel, Prewitt, Scharr, RobertsCross)\n";
-        std::cerr << "  -p, --sharpen: Apply Laplacian sharpening\n";
-        std::cerr << "  -n, --saltpepper <amount>: Add salt & pepper noise\n";
-        std::cerr << "  -t, --threshold <value> <type>: Apply thresholding (e.g., 128 HSV, 64 HSL)\n";
-        std::cerr << "  -s, --slice <plane> <constant>: Apply volume slicing (e.g., XZ 16, YZ 16)\n";
-        std::cerr << "  -p, --projection <type>: Apply volume projection (e.g., MIP, MinIP, meanAIP, medianAIP)\n";
-        return 1;
+        std::cerr << "Usage: ./APImageFilters (-i <image> | -d <volume>) [options] <output_image>" << std::endl;
+        exit(EXIT_FAILURE);
     }
-
-    std::string inputFile, outputFile;
-    std::string volumeDirectory;
-    bool isVolumeProcessing = false;
-
-    // Image processing flags
-    bool applyGreyscale = false, applyHistogram = false, applySharpen = false;
-    bool applyThreshold = false, applyBrightness = false, applySaltPepper = false;
-    bool applyBlur = false, applyEdgeDetection = false, applySlicing = false;
-    int brightnessValue = 0, thresholdValue = -1, saltPepperAmount = 0;
-    int blurSize = 3;
-    float gaussianBlurStdev = 2.0f;
-    std::string blurType, edgeType, thresholdType;
-    std::string histogramType="HSV";
-    std::string slicePlane, projectionType;
-    int sliceConstant = -1;
-
-    for (int i = 1; i < argc; ++i) {
+    
+    for (int i = 1; i < argc - 1; ++i) {
         std::string arg = argv[i];
         
         if (arg == "-i" && i + 1 < argc) {
-            inputFile = argv[++i];
+            input_file = argv[++i];
         } else if (arg == "-d" && i + 1 < argc) {
-            volumeDirectory = argv[++i];
-            isVolumeProcessing = true;
-        } else if (arg == "-g" || arg == "--greyscale") {
-            applyGreyscale = true;
-        } else if (arg == "-b" || arg == "--brightness") {
-            if (i + 1 < argc) {
-                brightnessValue = std::stoi(argv[++i]);
-                applyBrightness = true;
+            volume_directory = argv[++i];
+            is_volume = true;
+        } else if (arg[0] == '-') {
+            std::vector<std::string> values;
+            while (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+                values.push_back(argv[++i]);
             }
-        } else if (arg == "-h" || arg == "--histogram") {
-            if (i + 1 < argc) {
-                histogramType = argv[++i];
-                applyHistogram = true;
-            }
-        } else if (arg == "-r" || arg == "--blur") {
-            if (i + 2 < argc) {
-                blurType = argv[++i];
-                blurSize = std::stoi(argv[++i]);
-                if (blurType == "Gaussian" && i + 2 < argc) {
-                    gaussianBlurStdev = std::stof(argv[++i]);
-                }
-                applyBlur = true;
-            }
-        } else if (arg == "-e" || arg == "--edge") {
-            if (i + 1 < argc) {
-                edgeType = argv[++i];
-                applyEdgeDetection = true;
-            }
-        } else if (arg == "-p" || arg == "--sharpen") {
-            applySharpen = true;
-        } else if (arg == "-n" || arg == "--saltpepper") {
-            if (i + 1 < argc) {
-                saltPepperAmount = std::stoi(argv[++i]);
-                applySaltPepper = true;
-            }
-        } else if (arg == "-t" || arg == "--threshold") {
-            if (i + 2 < argc) {
-                thresholdValue = std::stoi(argv[++i]);
-                thresholdType = argv[++i];
-                applyThreshold = true;
-            }
-        } else if (arg == "-s" || arg == "--slice") {
-            if (i + 2 < argc) {
-                slicePlane = argv[++i];
-                sliceConstant = std::stoi(argv[++i]);
-                applySlicing = true;
-            } else {
-                std::cerr << "Error: Missing slice constant.\n";
-                return 1;
-            }
-        }
-        else if (arg == "-P" || arg == "--projection") {
-            if (i + 2 < argc) {
-                projectionType = argv[++i];
-                Volume vol(volumeDirectory);
-
-                if (!vol.getData()) {
-                    std::cerr << "Failed to load volume for projection.\n";
-                    return 1;
-                }
-                outputFile = argv[++i];
-                int minZ = 1, maxZ = 0;
-                if (i + 2 < argc) {
-                    minZ = std::stoi(argv[++i]);
-                    maxZ = std::stoi(argv[++i]);
-                }
-                std::unique_ptr<Image> projImage =
-                    Projection::orthographicProjection(vol, projectionType, minZ, maxZ);
-                // Save
-                if (projImage && projImage->getData()) {
-                    projImage->save(outputFile);
-                    std::cout << "Saved " << projectionType
-                        << " projection to " << outputFile << "\n";
-                }
-                else {
-                    std::cerr << "Projection failed or empty result.\n";
-                }
-            }
-            else {
-                std::cerr << "Error: Missing parameters for projection. "
-                    << "Usage: -P <type> <output_file> [<minZ> <maxZ>]\n";
-                return 1;
-            }
-        } else {
-            outputFile = arg;
-        }
-    }
-
-    if ((inputFile.empty() && volumeDirectory.empty()) || outputFile.empty()) {
-        std::cerr << "Error: Missing input or output file.\n";
-        return 1;
-    }
-
-    if (!isVolumeProcessing) { // IMAGE PROCESSING
-        Image img(inputFile);
-        if (!img.getData()) {
-            return 1;
-        }
-        
-        if (applyGreyscale) Filter::applyGreyscale(img);
-        if (applyBrightness) Filter::applyBrightness(img, brightnessValue);
-        //implement applyHistogramEqualization
-        if (applyHistogram) Filter::applyHistogramEqualization(img, histogramType);
-        if (applyBlur) {
-            if (blurType == "Gaussian") Filter::applyGaussianBlur(img, blurSize, gaussianBlurStdev);
-            else if (blurType == "Box") Filter::applyBoxBlur(img, blurSize);
-            else if (blurType == "Median") Filter::applyMedianBlur(img, blurSize);
-        }
-        if (applyEdgeDetection) Filter::applyEdgeDetection(img, edgeType);
-        if (applySharpen) Filter::applySharpening(img);
-        if (applySaltPepper) Filter::applySaltPepperNoise(img, saltPepperAmount);
-        if (applyThreshold) Filter::applyThreshold(img, thresholdValue, thresholdType);
-        
-        img.save(outputFile);
-    }
-    else { // VOLUME PROCESSING
-        Volume vol(volumeDirectory);
-        if (!vol.getData()) {
-            std::cerr << "Failed to load volume." << std::endl;
-            return 1;
-        }
-
-        if (applyBlur) {
-            if (blurType == "Gaussian") Filter::applyGaussianBlur3D(vol, blurSize, gaussianBlurStdev);
-            else if (blurType == "Median") Filter::applyMedianBlur3D(vol, blurSize);
-
-            vol.save(outputFile);
-        }
-        if (applySlicing) {
-            std::unique_ptr<Image> slice;
-            if (slicePlane == "XY") {
-                slice = Slice::extractXY(vol, sliceConstant-1);
-            } else if (slicePlane == "XZ") {
-                slice = Slice::extractXZ(vol, sliceConstant-1);
-            } else if (slicePlane == "YZ") {
-                slice = Slice::extractYZ(vol, sliceConstant-1);
-            }
-            if (slice) {
-                slice->save(outputFile);
-                std::cout << "Saved slice " << slicePlane << " at " << sliceConstant << " to " << outputFile << "\n";
-            }
-            // SLICING FUNCTIONS SAVES THE IMAGE INTERNALLY
-            // Image img();
-            // img.save(outputFile);
+            options[arg] = values;
         }
     }
     
-    std::cout << "Processing complete: " << outputFile << "\n";
+    output_file = argv[argc - 1];
+}
+
+void APImageFilters::process(int argc, char* argv[]) {
+    parseArguments(argc, argv);
+    if (is_volume) {
+        processVolume();
+    } else {
+        processImage();
+    }
+}
+
+void APImageFilters::processImage() {
+    Image img(input_file);
+    if (!img.getData()) {
+        std::cerr << "Failed to load image: " << input_file << std::endl;
+        return;
+    }
+
+    for (const auto& opt : options) {
+        if (opt.first == "-g" || opt.first == "--greyscale") {
+            Filter::applyGreyscale(img);
+        } else if (opt.first == "-b" || opt.first == "--brightness") {
+            Filter::applyBrightness(img, std::stoi(opt.second[0]));
+        } else if (opt.first == "-h" || opt.first == "--histogram") {
+            std::string type = (opt.second.empty()) ? "HSV" : opt.second[0];
+            Filter::applyHistogramEqualization(img, type);
+        } else if (opt.first == "-r" || opt.first == "--blur") {
+            if (opt.second.size() >= 2) {
+                std::string type = opt.second[0];
+                int size = std::stoi(opt.second[1]);
+                float stdev = (opt.second.size() == 3) ? std::stof(opt.second[2]) : 1.0f;
+                if (type == "Gaussian") {
+                    Filter::applyGaussianBlur(img, size, stdev);
+                } else if (type == "Box") {
+                    Filter::applyBoxBlur(img, size);
+                } else if (type == "Median") {
+                    Filter::applyMedianBlur(img, size);
+                }
+            }
+        } else if (opt.first == "-e" || opt.first == "--edge") {
+            Filter::applyEdgeDetection(img, opt.second[0]);
+        } else if (opt.first == "-p" || opt.first == "--sharpen") {
+            Filter::applySharpening(img);
+        } else if (opt.first == "-n" || opt.first == "--saltpepper") {
+            Filter::applySaltPepperNoise(img, std::stof(opt.second[0]));
+        } else if (opt.first == "-t" || opt.first == "--threshold") {
+            int threshold_value = std::stoi(opt.second[0]);
+            std::string type = (opt.second.size() > 1) ? opt.second[1] : "HSV";
+            Filter::applyThreshold(img, threshold_value, type);
+        }
+    }
+
+    img.save(output_file);
+}
+
+void APImageFilters::processVolume() {
+    std::string processed_volume_path = processed_volume_dir + "/processed_volume";
+    Volume vol(volume_directory);
+    if (!vol.getData()) {
+        std::cerr << "Failed to load volume: " << volume_directory << std::endl;
+        return;
+    }
+
+    if (options.count("-r") || options.count("--blur")) {
+        auto blurArgs = options["-r"];
+        if (blurArgs.size() >= 2) {
+            std::string type = blurArgs[0];
+            int size = std::stoi(blurArgs[1]);
+            float stdev = (blurArgs.size() == 3) ? std::stof(blurArgs[2]) : 1.0f;
+            if (type == "Gaussian") {
+                Filter::applyGaussianBlur3D(vol, size, stdev);
+            } else if (type == "Median") {
+                Filter::applyMedianBlur3D(vol, size);
+            }
+            vol.save(processed_volume_path);
+            std::cout << "Saved blurred volume to " << processed_volume_path << "\n";
+        }
+    }
+
+    std::unique_ptr<Image> result;
+    if (options.count("-s") || options.count("--slice")) {
+        auto sliceArgs = options["-s"];
+        if (sliceArgs.size() == 2) {
+            std::string plane = sliceArgs[0];
+            int index = std::stoi(sliceArgs[1]);
+            if (plane == "XY") {
+                result = Slice::extractXY(vol, index);
+            } else if (plane == "XZ") {
+                result = Slice::extractXZ(vol, index);
+            } else if (plane == "YZ") {
+                result = Slice::extractYZ(vol, index);
+            }
+        }
+    }
+    if (options.count("-p") || options.count("--projection")) {
+        auto projArgs = options["-p"];
+        if (!projArgs.empty()) {
+            std::string type = projArgs[0];
+            int minZ = 1, maxZ = 0;
+            if (projArgs.size() >= 3) {
+                minZ = std::stoi(projArgs[1]);
+                maxZ = std::stoi(projArgs[2]);
+            }
+            result = Projection::orthographicProjection(vol, type, minZ, maxZ);
+        }
+    }
+    
+    if (result && result->getData()) {
+        result->save(output_file);
+        std::cout << "Saved volume result to " << output_file << "\n";
+    }
+}
+
+int main(int argc, char* argv[]) {
+    APImageFilters app;
+    app.process(argc, argv);
     return 0;
 }
