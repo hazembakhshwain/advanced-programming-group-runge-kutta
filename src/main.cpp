@@ -124,21 +124,24 @@ int main(int argc, char* argv[]) {
                     std::cout << "Saved slice " << slicePlane << " at " << sliceConstant << " to " << outputFile << "\n";
                 }
             }
-        } else if (arg == "-P" || arg == "--projection") {
-            // Here use "P", should change later
+        }
+        else if (arg == "-P" || arg == "--projection") {
             if (i + 2 < argc) {
-                // MIP, MinIP, meanAIP, medianAIP
                 projectionType = argv[++i];
                 Volume vol(volumeDirectory);
+
                 if (!vol.getData()) {
                     std::cerr << "Failed to load volume for projection.\n";
                     return 1;
                 }
                 outputFile = argv[++i];
-                // Function call
+                int minZ = 1, maxZ = 0;
+                if (i + 2 < argc) {
+                    minZ = std::stoi(argv[++i]);
+                    maxZ = std::stoi(argv[++i]);
+                }
                 std::unique_ptr<Image> projImage =
-                    Projection::orthographicProjection(vol, projectionType);
-
+                    Projection::orthographicProjection(vol, projectionType, minZ, maxZ);
                 // Save
                 if (projImage && projImage->getData()) {
                     projImage->save(outputFile);
@@ -151,10 +154,11 @@ int main(int argc, char* argv[]) {
             }
             else {
                 std::cerr << "Error: Missing parameters for projection. "
-                    << "Usage: -P <type> <output_file>\n";
+                    << "Usage: -P <type> <output_file> [<minZ> <maxZ>]\n";
                 return 1;
             }
-        } else {
+        }
+        else {
             outputFile = arg;
         }
     }
