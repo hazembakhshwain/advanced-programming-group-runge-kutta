@@ -289,44 +289,20 @@ void Filter::applyHistogramEqualization(Image &img, std::string type) {
     }
 }
 
-
 // ====== BOX BLUR FILTER ======
-unsigned char Filter::computeBoxBlurAverage(const Image& img, int x, int y, int kernelSize) {
-    int width = img.getWidth();
-    int height = img.getHeight();
-    int channels = img.getChannels();
-    const unsigned char* data = img.getData(); // Use const pointer since img is const
-
-    int halfKernel = kernelSize / 2;
-    float sum = 0.0f;
-    int count = 0;
-
-    // Iterate over the kernel region
-    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
-        for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
-            int newX = x + kx;
-            int newY = y + ky;
-
-            // Check bounds to avoid accessing outside the image
-            if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
-                int index = (newY * width + newX) * channels;
-                for (int c = 0; c < channels; ++c) {
-                    sum += data[index + c];
-                }
-                count += channels; // Count the number of values added
-            }
-        }
-    }
-
-    // Return the average, clamped to [0, 255]
-    return static_cast<unsigned char>(std::min(255.0f, std::max(0.0f, sum / count)));
-}
-
 void Filter::applyBoxBlur(Image& img, int kernelSize) {
-    if (kernelSize <= 0) {
-        std::cerr << "Error: Kernel size must be a positive number.\n";
-        return;
-    }
+    /**
+     * Optimised Separable Box Blur filter using two passes (horizontal and vertical).
+     * Also uses a sliding window to compute the average pixel value.
+     * Which avoids redundant calculations by reusing intermediate results.
+     * 
+     * Has a complexity of O(2k) where k is the kernel size.
+     * Unoptimised version has a complexity of O(k^2), much slower for large kernels.
+     * 
+     * @param img The input image to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * NOTE: The kernel size must be an odd number.
+     */
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
@@ -336,49 +312,103 @@ void Filter::applyBoxBlur(Image& img, int kernelSize) {
     int height = img.getHeight();
     int channels = img.getChannels();
     unsigned char* data = img.getData();
-
-    // Create a temporary copy of the image data to avoid modifying while processing
+    // Temporary buffers for horizontal and vertical passes
     unsigned char* tempData = new unsigned char[width * height * channels];
-    std::memcpy(tempData, data, width * height * channels);
 
-    int halfKernel = kernelSize / 2;
+    // Horizontal pass
+    horizontalBoxBlur(data, tempData, width, height, channels, kernelSize);
+    // Vertical pass
+    verticalBoxBlur(tempData, data, width, height, channels, kernelSize);
 
-    // Apply box blur to each channel separately
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            int index = (y * width + x) * channels;
-
-            for (int c = 0; c < channels; ++c) {  // Process each color channel separately
-                float sum = 0.0f;
-                int count = 0;
-
-                // Iterate over the kernel region
-                for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
-                    for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
-                        int newX = x + kx;
-                        int newY = y + ky;
-
-                        // Check bounds to avoid accessing outside the image
-                        if (newX >= 0 && newX < width && newY >= 0 && newY < height) {
-                            int neighborIndex = (newY * width + newX) * channels + c;
-                            sum += data[neighborIndex];
-                            count++;
-                        }
-                    }
-                }
-
-                // Store the computed blur value in the tempData array
-                tempData[index + c] = static_cast<unsigned char>(sum / count);
-            }
-        }
-    }
-
-    // Copy the blurred data back to the original image
-    std::memcpy(data, tempData, width * height * channels);
     delete[] tempData;
 }
 
-// ====== MEDIAN BLUR FILTER ======
+void Filter::horizontalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    for (int y = 0; y < height; ++y) {
+        for (int c = 0; c < channels; ++c) {
+            int sum = 0;
+            int count = 0;
+
+            // Initialize the sum for the first window
+            for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                int x = kx;
+                if (x >= 0 && x < width) {
+                    int index = (y * width + x) * channels + c;
+                    sum += input[index];
+                    count++;
+                }
+            }
+
+            // Apply the sliding window
+            for (int x = 0; x < width; ++x) {
+                int index = (y * width + x) * channels + c;
+                output[index] = static_cast<unsigned char>(sum / count);
+
+                // Slide the window: subtract the leftmost pixel and add the rightmost pixel
+                int leftX = x - halfKernel - 1;
+                if (leftX >= 0) {
+                    int leftIndex = (y * width + leftX) * channels + c;
+                    sum -= input[leftIndex];
+                    count--;
+                }
+
+                int rightX = x + halfKernel + 1;
+                if (rightX < width) {
+                    int rightIndex = (y * width + rightX) * channels + c;
+                    sum += input[rightIndex];
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+void Filter::verticalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    for (int x = 0; x < width; ++x) {
+        for (int c = 0; c < channels; ++c) {
+            int sum = 0;
+            int count = 0;
+
+            // Initialize the sum for the first window
+            for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                int y = ky;
+                if (y >= 0 && y < height) {
+                    int index = (y * width + x) * channels + c;
+                    sum += input[index];
+                    count++;
+                }
+            }
+
+            // Apply the sliding window
+            for (int y = 0; y < height; ++y) {
+                int index = (y * width + x) * channels + c;
+                output[index] = static_cast<unsigned char>(sum / count);
+
+                // Slide the window: subtract the top pixel and add the bottom pixel
+                int topY = y - halfKernel - 1;
+                if (topY >= 0) {
+                    int topIndex = (topY * width + x) * channels + c;
+                    sum -= input[topIndex];
+                    count--;
+                }
+
+                int bottomY = y + halfKernel + 1;
+                if (bottomY < height) {
+                    int bottomIndex = (bottomY * width + x) * channels + c;
+                    sum += input[bottomIndex];
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+
+/*==============================================================================
+ *                             MEDIAN BLUR FILTER
+ *============================================================================*/
 void Filter::applyMedianBlur(Image &img, int kernelSize) {
     // Check kernel size
     if (kernelSize < 1) {
@@ -390,12 +420,12 @@ void Filter::applyMedianBlur(Image &img, int kernelSize) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
-    int half = kernelSize / 2;
 
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
     unsigned char* inputData = img.getData();
+    int halfKernel = kernelSize / 2;
 
     if (!inputData) {
         std::cerr << "Error: No image data available for median blur." << std::endl;
@@ -414,8 +444,8 @@ void Filter::applyMedianBlur(Image &img, int kernelSize) {
                 std::vector<unsigned char> neighborhood;
 
                 // Collect the pixel values in the neighborhood
-                for (int ky = -half; ky <= half; ++ky) {
-                    for (int kx = -half; kx <= half; ++kx) {
+                for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                    for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
                         int nx = x + kx;
                         int ny = y + ky;
 
@@ -446,18 +476,21 @@ void Filter::applyMedianBlur(Image &img, int kernelSize) {
     delete[] tempData;
 }
 
-
+/*==============================================================================
+ *                             GAUSSIAN BLUR FILTER
+ *============================================================================*/
 void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
 
     // Create a Gaussian kernel of specified size and standard deviation
-    if (kernelSize % 2 == 0) {
-        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
-        kernelSize++;
-    }
     float kernel[kernelSize][kernelSize];
     float kernelSum = 0.0f;
     for (int x = 0; x < kernelSize; ++x) {
@@ -478,8 +511,8 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
     std::memcpy(tempData, data, width * height * channels);
 
     // Apply the Gaussian blur filter with zero-padding
-    for (int x = 0; x < height; ++x) {
-        for (int y = 0; y < width; ++y) {
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y) {
             for (int c = 0; c < channels; ++c) { // Process all channels (1 to 3)
                 float sum = 0;
                 for (int kx = 0; kx < kernelSize; ++kx) { // Each element in the kernel
@@ -487,7 +520,7 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
                         // If the coordinates are outside the image, the pixel is ignored (zero-padding)
                         int pixelX = x + kx - kernelSize / 2;
                         int pixelY = y + ky - kernelSize / 2;
-                        if (pixelX >= 0 && pixelX < height && pixelY >= 0 && pixelY < width) {
+                        if (pixelX >= 0 && pixelX < width && pixelY >= 0 && pixelY < height) {
                             int pixelIndex = (pixelX * width + pixelY) * channels + c;
                             sum += data[pixelIndex] * kernel[kx][ky];
                         }

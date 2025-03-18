@@ -36,6 +36,8 @@ public:
 
     // Box Blur filter
     static void applyBoxBlur(Image& img, int kernelSize);
+    static void horizontalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize);
+    static void verticalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize);
 
     // Median Blur filter
     static void applyMedianBlur(Image &img, int kernelSize);
@@ -55,9 +57,6 @@ public:
 
 
 private:
-    // Helper function to compute the average for box blur
-    static unsigned char computeBoxBlurAverage(const Image& img, int x, int y, int kernelSize);
-
     // Helper functions for sorting (QuickSort): used by MedianBlur
     static void quickSort(std::vector<unsigned char>& arr, int low, int high);
     static int partition(std::vector<unsigned char>& arr, int low, int high);
