@@ -58,9 +58,36 @@ Volume::Volume(int width, int height, int depth, int channels)
     data = new unsigned char[dataSize](); // Initialize to zero
 }
 
+// Copy Constructor: (e.g., used by 3D Gaussian Blur)
+Volume::Volume(const Volume& other)
+    : width(other.width), height(other.height), depth(other.depth), channels(other.channels) {
+    size_t dataSize = width * height * depth * channels;
+    data = new unsigned char[dataSize];
+    std::memcpy(data, other.data, dataSize);
+}
+
+// Assignment Operator
+Volume& Volume::operator=(const Volume& other) {
+    if (this == &other) { // prevent self-assignment
+        return *this;
+    }
+    delete[] data; // free existing data
+    width = other.width;
+    height = other.height;
+    depth = other.depth;
+    channels = other.channels;
+    size_t dataSize = width * height * depth * channels;
+    data = new unsigned char[dataSize];
+    std::memcpy(data, other.data, dataSize);
+    return *this;
+}
+
 // Destructor
 Volume::~Volume() {
-    delete[] data;
+    if (data) {
+        delete[] data;
+        data = nullptr; // prevent double free
+    }
 }
 
 // Save the 3D volume as a series of images

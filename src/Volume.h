@@ -8,7 +8,11 @@ public:
     // Constructors & Destructor
     Volume(const std::string &filename); // Load from file
     Volume(int width, int height, int depth, int channels); // Create empty volume
+    Volume(const Volume& other); // Copy constructor
     ~Volume();
+
+     // Assignment Operator Overloading
+     Volume& operator=(const Volume& other);
 
     // Save volume data
     void save(const std::string &filename) const;
