@@ -590,12 +590,7 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
     int depth = vol.getDepth();
     int channels = vol.getChannels();
 
-    std::cout << "Applying 3D Gaussian blur filter with kernel size " << kernelSize
-              << " and standard deviation " << stdev << std::endl;
-    std::cout << "Volume dimensions: " << width << "x" << height << "x" << depth << std::endl;
-    std::cout << "Number of channels: " << channels << std::endl;
-
-    // Create a 3D Gaussian kernel of specified size and standard deviation
+    // create a 3D Gaussian kernel of specified size and standard deviation
     std::vector<std::vector<std::vector<float>>> kernel3D(
         kernelSize, std::vector<std::vector<float>>(kernelSize, std::vector<float>(kernelSize))
     );
@@ -614,8 +609,7 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
             }
         }
     }
-
-    // Normalize the 3D Gaussian kernel
+    // normalize the 3D Gaussian kernel
     for (int x = 0; x < kernelSize; ++x) {
         for (int y = 0; y < kernelSize; ++y) {
             for (int z = 0; z < kernelSize; ++z) {
@@ -624,14 +618,14 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
         }
     }
 
-    // Temporary volume for storing the blurred output
+    // temporary volume for storing the blurred output
     Volume tempVol = vol;
 
-    // Apply the 3D Gaussian blur filter with zero-padding
+    // apply the 3D Gaussian blur filter with zero-padding
     for (int x = 0; x < depth; ++x) {
         for (int y = 0; y < height; ++y) {
             for (int z = 0; z < width; ++z) {
-                for (int c = 0; c < std::min(channels, 3); ++c) { // Process only RGB channels
+                for (int c = 0; c < std::min(channels, 3); ++c) { // process only RGB channels
                     float sum = 0.0f;
                     
                     for (int kx = 0; kx < kernelSize; ++kx) {
@@ -653,7 +647,7 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
         }
     }
 
-    // Copy the result back to the original volume
+    // copy the result back to the original volume
     vol = tempVol;
 }
 
