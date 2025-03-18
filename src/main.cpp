@@ -70,7 +70,7 @@ int main(int argc, char* argv[]) {
             if (i + 2 < argc) {
                 blurType = argv[++i];
                 blurSize = std::stoi(argv[++i]);
-                if (blurType == "Gaussian" && i + 1 < argc) {
+                if (blurType == "Gaussian" && i + 2 < argc) {
                     gaussianBlurStdev = std::stof(argv[++i]);
                 }
                 applyBlur = true;
@@ -145,8 +145,12 @@ int main(int argc, char* argv[]) {
         
         if (applyGreyscale) Filter::applyGreyscale(img);
         if (applyBrightness) Filter::applyBrightness(img, brightnessValue);
-        if (applyHistogram) std::cout << "Work in Progress: Histogram Equalisation\n";
-        if (applyBlur) std::cout << "Work in Progress: Blur Filter\n";
+        if (applyHistogram) {std::cout << "Work in Progress: Histogram Equalisation\n";}
+        if (applyBlur) {
+            if (blurType == "Gaussian") Filter::applyGaussianBlur(img, blurSize, gaussianBlurStdev);
+            else if (blurType == "Box") Filter::applyBoxBlur(img, blurSize);
+            else if (blurType == "Median") Filter::applyMedianBlur(img, blurSize);
+        }
         if (applyEdgeDetection) Filter::applyEdgeDetection(img, edgeType);
         if (applySharpen) Filter::applySharpening(img);
         if (applySaltPepper) Filter::applySaltPepperNoise(img, saltPepperAmount);
