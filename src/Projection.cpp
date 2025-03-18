@@ -89,8 +89,11 @@ std::unique_ptr<Image> Projection::orthographicProjection(
     int channels = volume.getChannels();
 
     // Determine slab boundaries (user input is 1-indexed)
-    int startZ = (minZ < 1) ? 0 : minZ - 1;
-    int endZ = (maxZ <= 0 || maxZ > depth) ? depth - 1 : maxZ - 1;
+    if (startZ < 1 || startZ > endZ || endZ > depth) {
+        std::cerr << "Error: Invalid range." << std::endl;
+    }
+    int startZ = minZ - 1;
+    int endZ = maxZ - 1;
 
     // Check boundaries
     if (startZ > endZ) {
