@@ -157,8 +157,7 @@ int main(int argc, char* argv[]) {
                     << "Usage: -P <type> <output_file> [<minZ> <maxZ>]\n";
                 return 1;
             }
-        }
-        else {
+        } else {
             outputFile = arg;
         }
     }
