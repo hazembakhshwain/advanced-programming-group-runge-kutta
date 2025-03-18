@@ -354,7 +354,7 @@ void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
     // copy the result back to the original image data
     std::memcpy(data, tempData, width * height * channels);
     delete[] tempData;
-}
+}   
 
 void Filter::applyEdgeDetection(Image &img, std::string type){
     std::cout << "Applying edge detection filter: " << type << std::endl;
@@ -596,7 +596,7 @@ void Filter::applySharpening(Image& img) {
     int height = img.getHeight();
     int channels = img.getChannels();
 
-    // Check the channel£¨1, 3, 4£©
+    // Check the channel1, 3, 4
     if (channels != 1 && channels != 3 && channels != 4) {
         std::cerr << "Error: Unsupported number of channels (" << channels << "). Sharpening not applicable.\n";
         return;
