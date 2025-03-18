@@ -554,6 +554,22 @@ unsigned char Filter::findMedian(const std::vector<int>& histogram, int count) {
  *                             GAUSSIAN BLUR FILTER
  *============================================================================*/
 void Filter::applyGaussianBlur(Image& img, int kernelSize, float stdev) {
+    /**
+     * Gaussian Blur filter using two 1D passes (horizontal and vertical).
+     * The 1D Gaussian kernel is created and applied along each row and column.
+     * Also uses sliding window approach to compute the weighted average efficiently.
+     * 
+     * @param img The input image to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * @param stdev The standard deviation of the Gaussian distribution
+     * NOTE: The kernel size must be an odd number.
+     */
+
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
@@ -567,10 +583,8 @@ void Filter::applyGaussianBlur(Image& img, int kernelSize, float stdev) {
 
     // Apply horizontal pass
     applyGaussianBlur1DHorizontal(inputData, tempData, width, height, channels, kernel);
-
     // Apply vertical pass
     applyGaussianBlur1DVertical(tempData, inputData, width, height, channels, kernel);
-
     delete[] tempData;
 }
 
