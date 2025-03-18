@@ -61,7 +61,12 @@ public:
     static void applyEdgeDetection(Image &img, std::string type);
 
     // 3D Gaussian Blur filter
-    static void applyGaussianBlur3D(Volume &vol, int kernelSize, float stdev);
+    static void applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev);
+    static std::vector<float> create3DGaussianKernel1D(int kernelSize, float stdev);
+    static void applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vector<float>& kernel);
+    static void applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vector<float>& kernel);
+    static void applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vector<float>& kernel);
+
 
     // 3D Median Blur filter
     static void applyMedianBlur3D(Volume &vol, int kernelSize);

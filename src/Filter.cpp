@@ -903,76 +903,145 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
  *                             3D GAUSSIAN BLUR FILTER
  *============================================================================*/
 void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
-    int width = vol.getWidth();
-    int height = vol.getHeight();
-    int depth = vol.getDepth();
-    int channels = vol.getChannels();
+    /**
+     * 3D Gaussian Blur filter using three 1D passes (X, Y, Z).
+     * The 1D Gaussian kernel is created and applied along each dimension.
+     * Also uses sliding window approach to compute the weighted average efficiently.
+     * 
+     * @param vol The input volume to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * @param stdev The standard deviation of the Gaussian distribution
+     * NOTE: The kernel size must be an odd number.
+     */
 
-    // create a 3D Gaussian kernel of specified size and standard deviation
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
-    std::vector<std::vector<std::vector<float>>> kernel3D(
-        kernelSize, std::vector<std::vector<float>>(kernelSize, std::vector<float>(kernelSize))
-    );
-    float kernelSum = 0.0f;
-    int halfSize = kernelSize / 2;
-    float stdevSquared = stdev * stdev;
+    // Create the 1D Gaussian kernel
+    std::vector<float> kernel = createGaussianKernel1D(kernelSize, stdev);
 
-    for (int x = 0; x < kernelSize; ++x) {
-        for (int y = 0; y < kernelSize; ++y) {
-            for (int z = 0; z < kernelSize; ++z) {
-                float dx = static_cast<float>(x - halfSize);
-                float dy = static_cast<float>(y - halfSize);
-                float dz = static_cast<float>(z - halfSize);
-                kernel3D[x][y][z] = std::exp(-0.5f * (dx * dx + dy * dy + dz * dz) / stdevSquared);
-                kernelSum += kernel3D[x][y][z];
-            }
-        }
-    }
-    // normalize the 3D Gaussian kernel
-    for (int x = 0; x < kernelSize; ++x) {
-        for (int y = 0; y < kernelSize; ++y) {
-            for (int z = 0; z < kernelSize; ++z) {
-                kernel3D[x][y][z] /= kernelSum;
-            }
-        }
+    // Temporary volumes for intermediate results
+    Volume tempVol1 = vol; // For X and Y passes
+    Volume tempVol2 = vol; // For Z pass
+
+    // Apply 1D Gaussian blur in X, Y, and Z dimensions
+    applyGaussianBlur1DX(vol, tempVol1, kernel);
+    applyGaussianBlur1DY(tempVol1, tempVol2, kernel);
+    applyGaussianBlur1DZ(tempVol2, vol, kernel);
+}
+
+std::vector<float> Filter::create3DGaussianKernel1D(int kernelSize, float stdev) {
+    std::vector<float> kernel(kernelSize);
+    float sum = 0.0f;
+    int halfKernel = kernelSize / 2;
+
+    for (int i = 0; i < kernelSize; ++i) {
+        float x = static_cast<float>(i - halfKernel);
+        kernel[i] = std::exp(-0.5f * (x * x) / (stdev * stdev));
+        sum += kernel[i];
     }
 
-    // temporary volume for storing the blurred output
-    Volume tempVol = vol;
+    // Normalize the kernel
+    for (int i = 0; i < kernelSize; ++i) {
+        kernel[i] /= sum;
+    }
 
-    // apply the 3D Gaussian blur filter with zero-padding
-    for (int x = 0; x < depth; ++x) {
+    return kernel;
+}
+
+void Filter::applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+    int halfKernel = kernel.size() / 2;
+
+    for (int z = 0; z < depth; ++z) {
         for (int y = 0; y < height; ++y) {
-            for (int z = 0; z < width; ++z) {
-                for (int c = 0; c < std::min(channels, 3); ++c) { // process only RGB channels
+            for (int x = 0; x < width; ++x) {
+                for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
-                    
-                    for (int kx = 0; kx < kernelSize; ++kx) {
-                        for (int ky = 0; ky < kernelSize; ++ky) {
-                            for (int kz = 0; kz < kernelSize; ++kz) {
-                                int pixelX = x + kx - halfSize;
-                                int pixelY = y + ky - halfSize;
-                                int pixelZ = z + kz - halfSize;
 
-                                unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
-                                sum += voxelValue * kernel3D[kx][ky][kz];
-                            }
+                    // Apply the 1D Gaussian kernel along the X-dimension
+                    for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                        int nx = x + kx;
+
+                        if (nx >= 0 && nx < width) {
+                            unsigned char voxelValue = vol.getVoxel(z, y, nx, c);
+                            sum += voxelValue * kernel[kx + halfKernel];
                         }
                     }
 
-                    tempVol.setVoxel(x, y, z, static_cast<unsigned char>(sum), c);
+                    // Store the result in the temporary volume
+                    tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
         }
     }
-
-    // copy the result back to the original volume
-    vol = tempVol;
 }
 
+void Filter::applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+    int halfKernel = kernel.size() / 2;
+
+    for (int z = 0; z < depth; ++z) {
+        for (int x = 0; x < width; ++x) {
+            for (int y = 0; y < height; ++y) {
+                for (int c = 0; c < channels; ++c) {
+                    float sum = 0.0f;
+
+                    // Apply the 1D Gaussian kernel along the Y-dimension
+                    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                        int ny = y + ky;
+
+                        if (ny >= 0 && ny < height) {
+                            unsigned char voxelValue = vol.getVoxel(z, ny, x, c);
+                            sum += voxelValue * kernel[ky + halfKernel];
+                        }
+                    }
+
+                    // Store the result in the temporary volume
+                    tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+}
+
+void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+    int halfKernel = kernel.size() / 2;
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            for (int z = 0; z < depth; ++z) {
+                for (int c = 0; c < channels; ++c) {
+                    float sum = 0.0f;
+
+                    // Apply the 1D Gaussian kernel along the Z-dimension
+                    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+                        int nz = z + kz;
+
+                        if (nz >= 0 && nz < depth) {
+                            unsigned char voxelValue = vol.getVoxel(nz, y, x, c);
+                            sum += voxelValue * kernel[kz + halfKernel];
+                        }
+                    }
+
+                    // Store the result in the temporary volume
+                    tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+}
 
 /*==============================================================================
  *                             3D MEDIAN BLUR FILTER
