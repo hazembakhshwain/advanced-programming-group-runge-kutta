@@ -160,16 +160,22 @@ void APImageFilters::processVolume() {
         if (blurArgs.size() >= 2) {
             std::string type = blurArgs[0];
             int size = std::stoi(blurArgs[1]);
-            float stdev = (blurArgs.size() == 3) ? std::stof(blurArgs[2]) : 1.0f;
+            float stdev = 2.0f; // Default value for stdev
+            
             if (type == "Gaussian") {
+                if (blurArgs.size() >= 3) {
+                    stdev = std::stof(blurArgs[2]);
+                }
                 Filter::applyGaussianBlur3D(vol, size, stdev);
             } else if (type == "Median") {
                 Filter::applyMedianBlur3D(vol, size);
             }
+            
             vol.save(processed_volume_path);
             std::cout << "Saved blurred volume to " << processed_volume_path << "\n";
         }
     }
+
 
     std::unique_ptr<Image> result;
     if (options.count("-s") || options.count("--slice")) {
