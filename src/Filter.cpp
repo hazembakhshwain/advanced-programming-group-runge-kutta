@@ -77,7 +77,12 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
             int index = i * channels;
             unsigned char intensity = data[index + 2]; // V for HSV, L for HSL
             unsigned char new_value = (intensity < threshold) ? 0 : 255;
-            data[index] = data[index + 1] = data[index + 2] = new_value;
+
+            // ✅ Modify only the Value (V) channel
+            data[index + 2] = new_value;
+
+            // ✅ Force Saturation to 0 (this prevents any tint from appearing)
+            data[index + 1] = 0;
 
             if (channels == 4) {
                 data[index + 3] = data[index + 3]; // Preserve alpha
@@ -863,7 +868,6 @@ void Filter::applyEdgeDetection(Image& img, std::string type) {
 }
 
 
-
 /*==============================================================================
  *                             3D MEDIAN BLUR FILTER
  *============================================================================*/
@@ -1233,5 +1237,4 @@ unsigned char median9(unsigned char a0, unsigned char a1, unsigned char a2,
     // The median of 9 elements is at index 4 after sorting.
     return arr[4];
 }
-
 
