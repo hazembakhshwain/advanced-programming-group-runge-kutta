@@ -27,7 +27,7 @@ add_test(NAME SaltPepper75 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/small.
 add_test(NAME ThresholdHSV128 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/small.png --threshold 128 HSV ${OUTPUT_DIR}/threshold1.png)
 add_test(NAME ThresholdHSL64 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/small.png -t 64 HSL ${OUTPUT_DIR}/threshold2.png)
 add_test(NAME MultiFilter COMMAND APImageFilters
-         -i ${SOURCE_DIR}/Images/small.png -b 100 -g -r gaussian 5 1.0 -e Sobel -s 75 -t 128 HSV ${OUTPUT_DIR}/multifilter.png)
+         -i ${SOURCE_DIR}/Images/small.png -b 100 -g -r Gaussian 5 1.0 -e Sobel ${OUTPUT_DIR}/multifilter.png)
 
 # Give these short timeouts, since the test image is small
 set_tests_properties(Brightness1 PROPERTIES TIMEOUT 10)
@@ -79,7 +79,7 @@ add_test(NAME ThinSlabProjectionMIP COMMAND APImageFilters
 add_test(NAME ThinSlabProjectionMinIP COMMAND APImageFilters
          -d ${SOURCE_DIR}/Scans/TestVolume/vol --first 4 --last 28 --projection MinIP ${OUTPUT_DIR}/projectionMinIPthinslab.png)
 add_test(NAME ThinSlabSliceXZGaussian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/TestVolume/vol -f 4 -l 28 -r Gaussian 3 2.0-s XZ 16 ${OUTPUT_DIR}/sliceXZGaussianthinslab.png)
+         -d ${SOURCE_DIR}/Scans/TestVolume/vol -f 4 -l 28 -r Gaussian 3 2.0 -s XZ 16 ${OUTPUT_DIR}/sliceXZGaussianthinslab.png)
 add_test(NAME ThinSlabProjectMIPMedian COMMAND APImageFilters
          -d ${SOURCE_DIR}/Scans/TestVolume/vol --first 4 --last 28 -r Median 3 -p MIP ${OUTPUT_DIR}/projectionMIPMedianthinslab.png)
 

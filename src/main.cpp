@@ -36,22 +36,43 @@ void APImageFilters::parseArguments(int argc, char* argv[]) {
         exit(EXIT_FAILURE);
     }
 
+    // Map long options to short equivalents
+    std::unordered_map<std::string, std::string> alias_map = {
+        {"--first", "-f"},
+        {"--last", "-l"},
+        {"--projection", "-p"},
+        {"--slice", "-s"},
+        {"--blur", "-r"},
+        {"--threshold", "-t"},
+        {"--brightness", "-b"},
+        {"--greyscale", "-g"},
+        {"--histogram", "-h"},
+        {"--edge", "-e"},
+        {"--sharpen", "-p"},
+        {"--saltpepper", "-n"}
+    };
+
     for (int i = 1; i < argc - 1; ++i) {
         std::string arg = argv[i];
+
+        // Normalize long options to their short equivalents
+        if (alias_map.count(arg)) {
+            arg = alias_map[arg];
+        }
 
         if (arg == "-i" && i + 1 < argc) {
             input_file = argv[++i];
         } else if (arg == "-d" && i + 1 < argc) {
             volume_directory = argv[++i];
             is_volume = true;
-        } else if (arg == "-f" || arg == "--first") {
+        } else if (arg == "-f") {
             if (i + 1 < argc) first_index = std::stoi(argv[++i]);
-        } else if (arg == "-l" || arg == "--last") {
+        } else if (arg == "-l") {
             if (i + 1 < argc) last_index = std::stoi(argv[++i]);
         } else if (arg[0] == '-') {
             std::vector<std::string> values;
-            while (i + 1 < argc - 1 && 
-                  (argv[i + 1][0] != '-' || 
+            while (i + 1 < argc - 1 &&
+                   (argv[i + 1][0] != '-' || 
                    (std::isdigit(argv[i + 1][1]) || argv[i + 1][1] == '.' || 
                    (argv[i + 1][0] == '-' && std::isdigit(argv[i + 1][1]))))) {
                 values.push_back(argv[++i]);
