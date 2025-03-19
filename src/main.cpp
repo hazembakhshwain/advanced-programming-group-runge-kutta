@@ -13,6 +13,20 @@
 #include "Projection.h"
 #include "Slice.h"
 
+
+/**
+ * @class APImageFilters
+ * @brief Main class for the APImageFilters application.
+ * 
+ * Handles the parsing of command line arguments and the processing of images and volumes.
+ * 
+ * Example usage:
+ * @code
+ * ./APImageFilters -i input.png -r Gaussian 5 2.0 output.png
+ * ./APImageFilters -i input.png -g -b 50 -r Gaussian 5 2.0 -h HSV output.png
+ * ./APImageFilters -d volume.vol -r Gaussian 5 2.0 -s XY 50 -p MIP output.png
+ * @endcode
+ */
 class APImageFilters {
 public:
     void process(int argc, char* argv[]);
@@ -30,6 +44,17 @@ private:
     void processVolume();
 };
 
+/**
+ * @brief Parse command line arguments and store them in the options map.
+ * 
+ * The options map stores the command line arguments in the format:
+ * - Key: Option flag (e.g. "-r", "--blur")
+ * - Value: Vector of arguments for that option (e.g. ["Gaussian", "5", "2.0"])
+ * 
+ * @param argc Number of arguments.
+ * @param argv Array of arguments.
+ * @throw EXIT_FAILURE if the number of arguments is less than 4.
+ */
 void APImageFilters::parseArguments(int argc, char* argv[]) {
     if (argc < 4) {
         std::cerr << "Usage: ./APImageFilters (-i <image> | -d <volume>) [options] <output_image>" << std::endl;
@@ -92,7 +117,9 @@ void APImageFilters::parseArguments(int argc, char* argv[]) {
     output_file = argv[argc - 1];
 }
 
-
+/**
+ * @brief Process the image or volume based on the command line arguments.
+ */
 void APImageFilters::process(int argc, char* argv[]) {
     parseArguments(argc, argv);
     if (is_volume) {
@@ -102,6 +129,14 @@ void APImageFilters::process(int argc, char* argv[]) {
     }
 }
 
+/**
+ * @brief Process the image based on the command line arguments.
+ * 
+ * The image is loaded from the input file and processed based on the options provided.
+ * The processed image is saved to the output file.
+ * 
+ * @throw EXIT_FAILURE if the image fails to load.
+ */
 void APImageFilters::processImage() {
     Image img(input_file);
     if (!img.getData()) {
@@ -146,6 +181,15 @@ void APImageFilters::processImage() {
     img.save(output_file);
 }
 
+/**
+ * @brief Process the volume based on the command line arguments.
+ * 
+ * The volume is loaded from the volume directory and filename and processed based on the options provided.
+ * The processed volume is saved to the processed volume directory.
+ * The processed volume can be further sliced or projected and saved to the output file.
+ * 
+ * @throw EXIT_FAILURE if the volume fails to load.
+ */
 void APImageFilters::processVolume() {
     std::string processed_volume_path = processed_volume_dir + "/processed_volume";
     Volume vol(volume_directory, volume_filename);
@@ -210,6 +254,9 @@ void APImageFilters::processVolume() {
     }
 }
 
+/**
+ * @brief Main function for the APImageFilters application.
+ */
 int main(int argc, char* argv[]) {
     APImageFilters app;
     app.process(argc, argv);

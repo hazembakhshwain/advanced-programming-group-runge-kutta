@@ -13,6 +13,16 @@ This project was developed by the **Runge-Kutta** team as part of the Advanced P
 - Hazem Bakhshwain
 - Adityee Jain
 
+
+## Table of Contents
+- [Installation Instructions](#installation-instructions)
+- [Usage Instructions](#usage-instructions)
+- [Tests](#tests)
+- [Documentation](#documentation)
+- [More Information](#more-information)
+- [References](#references)
+- [License](#license)
+
 ---
 
 ## Installation Instructions
@@ -141,16 +151,22 @@ Some of the covered features include:
 - **Parameter Validation:** Tests that filters handle invalid parameters (e.g., negative brightness values, even kernel sizes) gracefully.
 
 
-## Downloading Test Data - CT Scans
+## Documentation
+The documentation for this project was generated using [Doxygen](https://www.doxygen.nl/index.html).
 
-To experiment with some data, you can download CT Scan datasets [here](https://imperiallondon-my.sharepoint.com/:u:/g/personal/tmd02_ic_ac_uk/EafXMuNsbcNGnRpa8K62FjkBvIKvCswl1riz7hPDHpHdSQ).
+To access the documentation:
+```bash
+open docs/html/index.html
+```
 
 
-## More information
+## More Information
 
 For more information on the project, see the [report](report.pdf) document.
 
 For more details on the commands, see [command line options](command_line_options.md) file.
+
+To experiment with some data, you can download CT Scan datasets [here](https://imperiallondon-my.sharepoint.com/:u:/g/personal/tmd02_ic_ac_uk/EafXMuNsbcNGnRpa8K62FjkBvIKvCswl1riz7hPDHpHdSQ).
 
 
 ## References
