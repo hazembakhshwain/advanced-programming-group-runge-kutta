@@ -1,10 +1,12 @@
 #include "Filter.h"
 
-
 Filter::Filter() {}
 Filter::~Filter() {}
 
-// ====== GREYSCALE FILTER ======
+
+/*==============================================================================
+ *                             GRAEYSCALE FILTER
+ *============================================================================*/
 void Filter::applyGreyscale(Image &img) {
     unsigned char *data = img.getData();
     int width = img.getWidth();
@@ -29,8 +31,9 @@ void Filter::applyGreyscale(Image &img) {
     img.setChannels(1);
 }
 
-
-// ====== THRESHOLD FILTER ======
+/*==============================================================================
+ *                             THRESHOLD FILTER
+ *============================================================================*/
 void Filter::applyThreshold(Image& img, int threshold, const std::string& type) {
     if (threshold < 0 || threshold > 255) {
         std::cerr << "Error: Threshold value must be between 0 and 255.\n";
@@ -94,7 +97,9 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
     std::cout << "Applied threshold (" << threshold << ", " << typeLower << ").\n";
 }
 
-// ====== BRIGHTNESS FILTER ======
+/*==============================================================================
+ *                             BRIGHTNESS FILTER
+ *============================================================================*/
 void Filter::applyBrightness(Image &img, int brightnessOffset) {
     unsigned char *data = img.getData();
     int width = img.getWidth();
@@ -109,7 +114,9 @@ void Filter::applyBrightness(Image &img, int brightnessOffset) {
     }
 }
 
-// ====== SALT & PEPPER NOISE FILTER ======
+/*==============================================================================
+ *                             SALT & PEPPER NOISE
+ *============================================================================*/
 void Filter::applySaltPepperNoise(Image &img, float percentage) {
     unsigned char *data = img.getData();
     int width = img.getWidth();
@@ -138,7 +145,9 @@ void Filter::applySaltPepperNoise(Image &img, float percentage) {
     }
 }
 
-
+/*==============================================================================
+ *                             HISTORY EQUALIZATION
+ *============================================================================*/
 void Filter::applyHistogramEqualization(Image &img, std::string type) {
     // Get image data and properties
     unsigned char *data = img.getData();
@@ -288,6 +297,7 @@ void Filter::applyHistogramEqualization(Image &img, std::string type) {
         }
     }
 }
+
 
 /*==============================================================================
  *                             BOX BLUR FILTER
@@ -543,64 +553,120 @@ unsigned char Filter::findMedian(const std::vector<int>& histogram, int count) {
 /*==============================================================================
  *                             GAUSSIAN BLUR FILTER
  *============================================================================*/
-void Filter::applyGaussianBlur(Image &img, int kernelSize, float stdev) {
+void Filter::applyGaussianBlur(Image& img, int kernelSize, float stdev) {
+    /**
+     * Gaussian Blur filter using two 1D passes (horizontal and vertical).
+     * The 1D Gaussian kernel is created and applied along each row and column.
+     * Also uses sliding window approach to compute the weighted average efficiently.
+     * 
+     * @param img The input image to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * @param stdev The standard deviation of the Gaussian distribution
+     * NOTE: The kernel size must be an odd number.
+     */
+
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
 
-    unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
+    unsigned char* inputData = img.getData();
 
-    // Create a Gaussian kernel of specified size and standard deviation
-    float kernel[kernelSize][kernelSize];
-    float kernelSum = 0.0f;
-    for (int x = 0; x < kernelSize; ++x) {
-        for (int y = 0; y < kernelSize; ++y) {
-            kernel[x][y] = exp(-0.5 * (pow(x - kernelSize / 2, 2) + pow(y - kernelSize / 2, 2)) / pow(stdev, 2));
-            kernelSum += kernel[x][y];
-        }
+    // Create the 1D Gaussian kernel
+    std::vector<float> kernel = createGaussianKernel1D(kernelSize, stdev);
+
+    // Temporary buffers for horizontal and vertical passes
+    unsigned char* tempData = new unsigned char[width * height * channels];
+
+    // Apply horizontal pass
+    applyGaussianBlur1DHorizontal(inputData, tempData, width, height, channels, kernel);
+    // Apply vertical pass
+    applyGaussianBlur1DVertical(tempData, inputData, width, height, channels, kernel);
+    delete[] tempData;
+}
+
+std::vector<float> Filter::createGaussianKernel1D(int kernelSize, float stdev) {
+    std::vector<float> kernel(kernelSize);
+    float sum = 0.0f;
+    int halfKernel = kernelSize / 2;
+
+    for (int i = 0; i < kernelSize; ++i) {
+        float x = static_cast<float>(i - halfKernel);
+        kernel[i] = std::exp(-0.5f * (x * x) / (stdev * stdev));
+        sum += kernel[i];
     }
-    // Normalize the Gaussian kernel
-    for (int x = 0; x < kernelSize; ++x) {
-        for (int y = 0; y < kernelSize; ++y) {
-            kernel[x][y] /= kernelSum;
-        }
+
+    // Normalize the kernel
+    for (int i = 0; i < kernelSize; ++i) {
+        kernel[i] /= sum;
     }
 
-    // Temporary buffer for output (to avoid overwriting the original data)
-    unsigned char *tempData = new unsigned char[width * height * channels];
-    std::memcpy(tempData, data, width * height * channels);
+    return kernel;
+}
 
-    // Apply the Gaussian blur filter with zero-padding
-    for (int x = 0; x < width; ++x) {
-        for (int y = 0; y < height; ++y) {
-            for (int c = 0; c < channels; ++c) { // Process all channels (1 to 3)
-                float sum = 0;
-                for (int kx = 0; kx < kernelSize; ++kx) { // Each element in the kernel
-                    for (int ky = 0; ky < kernelSize; ++ky) {
-                        // If the coordinates are outside the image, the pixel is ignored (zero-padding)
-                        int pixelX = x + kx - kernelSize / 2;
-                        int pixelY = y + ky - kernelSize / 2;
-                        if (pixelX >= 0 && pixelX < width && pixelY >= 0 && pixelY < height) {
-                            int pixelIndex = (pixelX * width + pixelY) * channels + c;
-                            sum += data[pixelIndex] * kernel[kx][ky];
-                        }
+void Filter::applyGaussianBlur1DHorizontal(const unsigned char* input, unsigned char* output,
+                                   int width, int height, int channels,
+                                   const std::vector<float>& kernel) {
+    int halfKernel = kernel.size() / 2;
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            for (int c = 0; c < channels; ++c) {
+                float sum = 0.0f;
+
+                // Apply the 1D Gaussian kernel along the row
+                for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                    int nx = x + kx;
+
+                    if (nx >= 0 && nx < width) {
+                        int idx = (y * width + nx) * channels + c;
+                        sum += input[idx] * kernel[kx + halfKernel];
                     }
                 }
-                // Weighted sum: combines neighboring pixel values using Gaussian weights
-                tempData[(x * width + y) * channels + c] = static_cast<unsigned char>(sum);
+
+                // Store the result in the output buffer
+                int index = (y * width + x) * channels + c;
+                output[index] = static_cast<unsigned char>(sum);
             }
         }
     }
+}
 
-    // Copy the result back to the original image data
-    std::memcpy(data, tempData, width * height * channels);
-    delete[] tempData;
-}   
+void Filter::applyGaussianBlur1DVertical(const unsigned char* input, unsigned char* output,
+                                 int width, int height, int channels,
+                                 const std::vector<float>& kernel) {
+    int halfKernel = kernel.size() / 2;
 
+    for (int x = 0; x < width; ++x) {
+        for (int y = 0; y < height; ++y) {
+            for (int c = 0; c < channels; ++c) {
+                float sum = 0.0f;
+
+                // Apply the 1D Gaussian kernel along the column
+                for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                    int ny = y + ky;
+
+                    if (ny >= 0 && ny < height) {
+                        int idx = (ny * width + x) * channels + c;
+                        sum += input[idx] * kernel[ky + halfKernel];
+                    }
+                }
+
+                // Store the result in the output buffer
+                int index = (y * width + x) * channels + c;
+                output[index] = static_cast<unsigned char>(sum);
+            }
+        }
+    }
+}
+
+
+/*==============================================================================
+ *                             EDGE DETECTION FILTERS
+ *============================================================================*/
 void Filter::applyEdgeDetection(Image &img, std::string type){
     std::cout << "Applying edge detection filter: " << type << std::endl;
     // if type == "Sobel":
@@ -827,87 +893,23 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
     }
     img.setChannels(1);
     img.setData(edgeData);
-    
-
-    
 }
 
 
-// ====== 3D GAUSSIAN BLUR FILTER ======
-void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
-    int width = vol.getWidth();
-    int height = vol.getHeight();
-    int depth = vol.getDepth();
-    int channels = vol.getChannels();
+/*==============================================================================
+ *                             3D MEDIAN BLUR FILTER
+ *============================================================================*/
+void Filter::applyMedianBlur3D(Volume& vol, int kernelSize) {
+    /**
+     * 3D Median Blur Filter using a sliding window approach.
+     * Histograms are used to find the median value for each voxel.
+     * The window slides over the volume, updating the histogram efficiently.
+     * 
+     * @param vol The input volume to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * NOTE: The kernel size must be an odd number.
+     */
 
-    // create a 3D Gaussian kernel of specified size and standard deviation
-    if (kernelSize % 2 == 0) {
-        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
-        kernelSize++;
-    }
-    std::vector<std::vector<std::vector<float>>> kernel3D(
-        kernelSize, std::vector<std::vector<float>>(kernelSize, std::vector<float>(kernelSize))
-    );
-    float kernelSum = 0.0f;
-    int halfSize = kernelSize / 2;
-    float stdevSquared = stdev * stdev;
-
-    for (int x = 0; x < kernelSize; ++x) {
-        for (int y = 0; y < kernelSize; ++y) {
-            for (int z = 0; z < kernelSize; ++z) {
-                float dx = static_cast<float>(x - halfSize);
-                float dy = static_cast<float>(y - halfSize);
-                float dz = static_cast<float>(z - halfSize);
-                kernel3D[x][y][z] = std::exp(-0.5f * (dx * dx + dy * dy + dz * dz) / stdevSquared);
-                kernelSum += kernel3D[x][y][z];
-            }
-        }
-    }
-    // normalize the 3D Gaussian kernel
-    for (int x = 0; x < kernelSize; ++x) {
-        for (int y = 0; y < kernelSize; ++y) {
-            for (int z = 0; z < kernelSize; ++z) {
-                kernel3D[x][y][z] /= kernelSum;
-            }
-        }
-    }
-
-    // temporary volume for storing the blurred output
-    Volume tempVol = vol;
-
-    // apply the 3D Gaussian blur filter with zero-padding
-    for (int x = 0; x < depth; ++x) {
-        for (int y = 0; y < height; ++y) {
-            for (int z = 0; z < width; ++z) {
-                for (int c = 0; c < std::min(channels, 3); ++c) { // process only RGB channels
-                    float sum = 0.0f;
-                    
-                    for (int kx = 0; kx < kernelSize; ++kx) {
-                        for (int ky = 0; ky < kernelSize; ++ky) {
-                            for (int kz = 0; kz < kernelSize; ++kz) {
-                                int pixelX = x + kx - halfSize;
-                                int pixelY = y + ky - halfSize;
-                                int pixelZ = z + kz - halfSize;
-
-                                unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
-                                sum += voxelValue * kernel3D[kx][ky][kz];
-                            }
-                        }
-                    }
-
-                    tempVol.setVoxel(x, y, z, static_cast<unsigned char>(sum), c);
-                }
-            }
-        }
-    }
-
-    // copy the result back to the original volume
-    vol = tempVol;
-}
-
-
-// ====== 3D MEDIAN BLUR FILTER ======
-void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
     // Check kernel size
     if (kernelSize < 1) {
         std::cerr << "Error: Kernel size must be positive." << std::endl;
@@ -918,7 +920,7 @@ void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
-    int half = kernelSize / 2;
+    int halfKernel = kernelSize / 2;
 
     int width = vol.getWidth();
     int height = vol.getHeight();
@@ -928,42 +930,29 @@ void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
     // Temporary volume for storing the blurred output
     Volume tempVol = vol;
 
-    // Use a sliding window to apply median filter
-    for (int x = 0; x < depth; ++x) {
-        for (int y = 0; y < height; ++y) {
-            for (int z = 0; z < width; ++z) {
-                // For each channel
-                for (int c = 0; c < channels; ++c) {
-                    std::vector<unsigned char> neighborhood;
+    // Iterate over each channel
+    for (int c = 0; c < channels; ++c) {
+        // Iterate over each depth slice
+        for (int z = 0; z < depth; ++z) {
+            // Iterate over each row
+            for (int y = 0; y < height; ++y) {
+                // Initialize the histogram for the first window in the row
+                std::vector<int> histogram(256, 0); // Histogram for 8-bit voxel values
+                int count = 0;
+                initializeHistogram3D(vol, histogram, count, width, height, depth, channels, c, z, y, 0, kernelSize);
 
-                    // Collect the voxel values in the 3D neighborhood
-                    for (int kx = -half; kx <= half; ++kx) {
-                        for (int ky = -half; ky <= half; ++ky) {
-                            for (int kz = -half; kz <= half; ++kz) {
-                                int pixelX = x + kx;
-                                int pixelY = y + ky;
-                                int pixelZ = z + kz;
-
-                                // Check if the voxel is within the volume boundaries
-                                if (pixelX >= 0 && pixelX < depth &&
-                                    pixelY >= 0 && pixelY < height &&
-                                    pixelZ >= 0 && pixelZ < width) {
-                                    unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
-                                    neighborhood.push_back(voxelValue);
-                                }
-                            }
-                        }
-                    }
-
-                    // Sort the neighborhood values using QuickSort
-                    quickSort(neighborhood, 0, neighborhood.size() - 1);
-
-                    // Find the median value
-                    int medianIndex = neighborhood.size() / 2;
-                    unsigned char medianValue = neighborhood[medianIndex];
+                // Process each voxel in the row
+                for (int x = 0; x < width; ++x) {
+                    // Find the median from the histogram
+                    unsigned char medianValue = findMedian(histogram, count);
 
                     // Store the median value in the temporary volume
-                    tempVol.setVoxel(x, y, z, medianValue, c);
+                    tempVol.setVoxel(z, y, x, medianValue, c);
+
+                    // Slide the window: update the histogram
+                    if (x + halfKernel + 1 < width) {
+                        updateHistogram3D(vol, histogram, count, width, height, depth, channels, c, z, y, x, kernelSize);
+                    }
                 }
             }
         }
@@ -973,8 +962,218 @@ void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
     vol = tempVol;
 }
 
+// Auxiliary function to initialize the histogram for the first window in a row
+void Filter::initializeHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
+                                   int width, int height, int depth, int channels, int c, int z, int y, int xStart, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    count = 0;
+    std::fill(histogram.begin(), histogram.end(), 0); // Reset histogram
 
-// ====== Convolutional FILTER for Image Sharpening ======
+    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+        for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+            for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                int nx = xStart + kx;
+                int ny = y + ky;
+                int nz = z + kz;
+
+                if (nx >= 0 && nx < width && ny >= 0 && ny < height && nz >= 0 && nz < depth) {
+                    unsigned char voxelValue = vol.getVoxel(nz, ny, nx, c);
+                    histogram[voxelValue]++;
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+// Auxiliary function to update the histogram as the window slides
+void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
+                               int width, int height, int depth, int channels, int c, int z, int y, int x, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+
+    // Remove the leftmost column
+    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+        for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+            int nz = z + kz;
+            int ny = y + ky;
+
+            if (nz >= 0 && nz < depth && ny >= 0 && ny < height) {
+                int leftX = x - halfKernel - 1;
+                if (leftX >= 0) {
+                    unsigned char leftVoxel = vol.getVoxel(nz, ny, leftX, c);
+                    histogram[leftVoxel]--;
+                    count--;
+                }
+            }
+        }
+    }
+
+    // Add the rightmost column
+    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+        for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+            int nz = z + kz;
+            int ny = y + ky;
+
+            if (nz >= 0 && nz < depth && ny >= 0 && ny < height) {
+                int rightX = x + halfKernel + 1;
+                if (rightX < width) {
+                    unsigned char rightVoxel = vol.getVoxel(nz, ny, rightX, c);
+                    histogram[rightVoxel]++;
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+/*==============================================================================
+ *                             3D GAUSSIAN BLUR FILTER
+ *============================================================================*/
+void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
+    /**
+     * 3D Gaussian Blur filter using three 1D passes (X, Y, Z).
+     * The 1D Gaussian kernel is created and applied along each dimension.
+     * Also uses sliding window approach to compute the weighted average efficiently.
+     * 
+     * @param vol The input volume to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * @param stdev The standard deviation of the Gaussian distribution
+     * NOTE: The kernel size must be an odd number.
+     */
+
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+    // Create the 1D Gaussian kernel
+    std::vector<float> kernel = createGaussianKernel1D(kernelSize, stdev);
+
+    // Temporary volumes for intermediate results
+    Volume tempVol1 = vol; // For X and Y passes
+    Volume tempVol2 = vol; // For Z pass
+
+    // Apply 1D Gaussian blur in X, Y, and Z dimensions
+    applyGaussianBlur1DX(vol, tempVol1, kernel);
+    applyGaussianBlur1DY(tempVol1, tempVol2, kernel);
+    applyGaussianBlur1DZ(tempVol2, vol, kernel);
+}
+
+std::vector<float> Filter::create3DGaussianKernel1D(int kernelSize, float stdev) {
+    std::vector<float> kernel(kernelSize);
+    float sum = 0.0f;
+    int halfKernel = kernelSize / 2;
+
+    for (int i = 0; i < kernelSize; ++i) {
+        float x = static_cast<float>(i - halfKernel);
+        kernel[i] = std::exp(-0.5f * (x * x) / (stdev * stdev));
+        sum += kernel[i];
+    }
+
+    // Normalize the kernel
+    for (int i = 0; i < kernelSize; ++i) {
+        kernel[i] /= sum;
+    }
+
+    return kernel;
+}
+
+void Filter::applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+    int halfKernel = kernel.size() / 2;
+
+    for (int z = 0; z < depth; ++z) {
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                for (int c = 0; c < channels; ++c) {
+                    float sum = 0.0f;
+
+                    // Apply the 1D Gaussian kernel along the X-dimension
+                    for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                        int nx = x + kx;
+
+                        if (nx >= 0 && nx < width) {
+                            unsigned char voxelValue = vol.getVoxel(z, y, nx, c);
+                            sum += voxelValue * kernel[kx + halfKernel];
+                        }
+                    }
+
+                    // Store the result in the temporary volume
+                    tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+}
+
+void Filter::applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+    int halfKernel = kernel.size() / 2;
+
+    for (int z = 0; z < depth; ++z) {
+        for (int x = 0; x < width; ++x) {
+            for (int y = 0; y < height; ++y) {
+                for (int c = 0; c < channels; ++c) {
+                    float sum = 0.0f;
+
+                    // Apply the 1D Gaussian kernel along the Y-dimension
+                    for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+                        int ny = y + ky;
+
+                        if (ny >= 0 && ny < height) {
+                            unsigned char voxelValue = vol.getVoxel(z, ny, x, c);
+                            sum += voxelValue * kernel[ky + halfKernel];
+                        }
+                    }
+
+                    // Store the result in the temporary volume
+                    tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+}
+
+void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+    int halfKernel = kernel.size() / 2;
+
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            for (int z = 0; z < depth; ++z) {
+                for (int c = 0; c < channels; ++c) {
+                    float sum = 0.0f;
+
+                    // Apply the 1D Gaussian kernel along the Z-dimension
+                    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+                        int nz = z + kz;
+
+                        if (nz >= 0 && nz < depth) {
+                            unsigned char voxelValue = vol.getVoxel(nz, y, x, c);
+                            sum += voxelValue * kernel[kz + halfKernel];
+                        }
+                    }
+
+                    // Store the result in the temporary volume
+                    tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
+                }
+            }
+        }
+    }
+}
+
+
+/*==============================================================================
+ *                             IMAGE SHARPENING FILTER
+ *============================================================================*/
 void Filter::applySharpening(Image& img) {
     // Get image information
     unsigned char* data = img.getData();
@@ -1041,35 +1240,4 @@ void Filter::applySharpening(Image& img) {
 
     // Update the original image data
     std::copy(newData.begin(), newData.end(), data);
-}
-
-
-// ====== HELPER SORTING QuickSort IMPLEMENTATION ======
-// Partition function for QuickSort
-int Filter::partition(std::vector<unsigned char>& arr, int low, int high) {
-    unsigned char pivot = arr[high]; // Choose the last element as the pivot
-    int i = low - 1; // Index of the smaller element
-
-    for (int j = low; j < high; ++j) {
-        // If the current element is smaller than or equal to the pivot
-        if (arr[j] <= pivot) {
-            i++; // Increment the index of the smaller element
-            std::swap(arr[i], arr[j]);
-        }
-    }
-    // Swap the pivot element with the element at i+1
-    std::swap(arr[i + 1], arr[high]);
-    return i + 1; // Return the partition index
-}
-
-// QuickSort function
-void Filter::quickSort(std::vector<unsigned char>& arr, int low, int high) {
-    if (low < high) {
-        // Partition the array and get the partition index
-        int pi = partition(arr, low, high);
-
-        // Recursively sort the elements before and after partition
-        quickSort(arr, low, pi - 1);
-        quickSort(arr, pi + 1, high);
-    }
 }
