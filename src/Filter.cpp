@@ -1002,29 +1002,16 @@ void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, i
  *                             3D GAUSSIAN BLUR FILTER
  *============================================================================*/
 void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
-    /**
-     * 3D Gaussian Blur filter using three 1D passes (X, Y, Z).
-     * The 1D Gaussian kernel is created and applied along each dimension.
-     * Also uses sliding window approach to compute the weighted average efficiently.
-     * 
-     * @param vol The input volume to be blurred
-     * @param kernelSize The size of the kernel (odd number)
-     * @param stdev The standard deviation of the Gaussian distribution
-     * NOTE: The kernel size must be an odd number.
-     */
-
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
-    // Create the 1D Gaussian kernel
-    std::vector<float> kernel = createGaussianKernel1D(kernelSize, stdev);
 
-    // Temporary volumes for intermediate results
+    std::vector<float> kernel = create3DGaussianKernel1D(kernelSize, stdev);
+
     Volume tempVol1 = vol; // For X and Y passes
     Volume tempVol2 = vol; // For Z pass
 
-    // Apply 1D Gaussian blur in X, Y, and Z dimensions
     applyGaussianBlur1DX(vol, tempVol1, kernel);
     applyGaussianBlur1DY(tempVol1, tempVol2, kernel);
     applyGaussianBlur1DZ(tempVol2, vol, kernel);
@@ -1041,7 +1028,6 @@ std::vector<float> Filter::create3DGaussianKernel1D(int kernelSize, float stdev)
         sum += kernel[i];
     }
 
-    // Normalize the kernel
     for (int i = 0; i < kernelSize; ++i) {
         kernel[i] /= sum;
     }
@@ -1062,17 +1048,16 @@ void Filter::applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vecto
                 for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
 
-                    // Apply the 1D Gaussian kernel along the X-dimension
                     for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
                         int nx = x + kx;
+                        // Extend Padding (Clamp)
+                        if (nx < 0) nx = 0;
+                        if (nx >= width) nx = width - 1;
 
-                        if (nx >= 0 && nx < width) {
-                            unsigned char voxelValue = vol.getVoxel(z, y, nx, c);
-                            sum += voxelValue * kernel[kx + halfKernel];
-                        }
+                        unsigned char voxelValue = vol.getVoxel(z, y, nx, c);
+                        sum += voxelValue * kernel[kx + halfKernel];
                     }
 
-                    // Store the result in the temporary volume
                     tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
@@ -1093,17 +1078,16 @@ void Filter::applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vecto
                 for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
 
-                    // Apply the 1D Gaussian kernel along the Y-dimension
                     for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
                         int ny = y + ky;
+                        // Extend Padding (Clamp)
+                        if (ny < 0) ny = 0;
+                        if (ny >= height) ny = height - 1;
 
-                        if (ny >= 0 && ny < height) {
-                            unsigned char voxelValue = vol.getVoxel(z, ny, x, c);
-                            sum += voxelValue * kernel[ky + halfKernel];
-                        }
+                        unsigned char voxelValue = vol.getVoxel(z, ny, x, c);
+                        sum += voxelValue * kernel[ky + halfKernel];
                     }
 
-                    // Store the result in the temporary volume
                     tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
@@ -1124,17 +1108,16 @@ void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vecto
                 for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
 
-                    // Apply the 1D Gaussian kernel along the Z-dimension
                     for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
                         int nz = z + kz;
+                        // Extend Padding (Clamp)
+                        if (nz < 0) nz = 0;
+                        if (nz >= depth) nz = depth - 1;
 
-                        if (nz >= 0 && nz < depth) {
-                            unsigned char voxelValue = vol.getVoxel(nz, y, x, c);
-                            sum += voxelValue * kernel[kz + halfKernel];
-                        }
+                        unsigned char voxelValue = vol.getVoxel(nz, y, x, c);
+                        sum += voxelValue * kernel[kz + halfKernel];
                     }
 
-                    // Store the result in the temporary volume
                     tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
