@@ -133,3 +133,26 @@ void Volume::setVoxel(int x, int y, int z, unsigned char value, int channel) {
     }
     data[(z * width * height + y * width + x) * channels + channel] = value;
 }
+
+
+// Extract a sub-volume from the original volume
+Volume Volume::extractSubVolume(int minZ, int maxZ) const {
+    // Ensure bounds are within the valid depth range
+    if (minZ < 0) minZ = 0;
+    if (maxZ >= depth) maxZ = depth - 1;
+    if (minZ > maxZ) {
+        std::cerr << "Error: Invalid slab range (" << minZ << " to " << maxZ << ").\n";
+        return Volume(width, height, 0, channels); // Return an empty volume
+    }
+
+    int newDepth = maxZ - minZ + 1;
+    Volume subVolume(width, height, newDepth, channels);
+
+    for (int z = minZ; z <= maxZ; ++z) {
+        int srcOffset = z * width * height * channels;
+        int destOffset = (z - minZ) * width * height * channels;
+        std::memcpy(subVolume.getData() + destOffset, data + srcOffset, width * height * channels);
+    }
+
+    return subVolume;
+}

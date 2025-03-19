@@ -183,12 +183,16 @@ void APImageFilters::processVolume() {
         if (sliceArgs.size() == 2) {
             std::string plane = sliceArgs[0];
             int index = std::stoi(sliceArgs[1]);
+
+            // Create a sub-volume with only the thin slab range
+            Volume subVol = vol.extractSubVolume(first_index - 1, last_index - 1);
+
             if (plane == "XY") {
-                result = Slice::extractXY(vol, index);
+                result = Slice::extractXY(subVol, index);
             } else if (plane == "XZ") {
-                result = Slice::extractXZ(vol, index);
+                result = Slice::extractXZ(subVol, index);
             } else if (plane == "YZ") {
-                result = Slice::extractYZ(vol, index);
+                result = Slice::extractYZ(subVol, index);
             }
         }
     }
