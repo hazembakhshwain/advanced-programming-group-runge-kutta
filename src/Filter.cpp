@@ -77,7 +77,12 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
             int index = i * channels;
             unsigned char intensity = data[index + 2]; // V for HSV, L for HSL
             unsigned char new_value = (intensity < threshold) ? 0 : 255;
-            data[index] = data[index + 1] = data[index + 2] = new_value;
+
+            // ✅ Modify only the Value (V) channel
+            data[index + 2] = new_value;
+
+            // ✅ Force Saturation to 0 (this prevents any tint from appearing)
+            data[index + 1] = 0;
 
             if (channels == 4) {
                 data[index + 3] = data[index + 3]; // Preserve alpha
@@ -667,41 +672,22 @@ void Filter::applyGaussianBlur1DVertical(const unsigned char* input, unsigned ch
 /*==============================================================================
  *                             EDGE DETECTION FILTERS
  *============================================================================*/
-void Filter::applyEdgeDetection(Image &img, std::string type){
+ // Helper function to compute mirror index for boundary reflection.
+inline int mirrorIndex(int index, int maxVal) {
+    if (index < 0)
+        return -index;               // mirror at left/top border
+    if (index >= maxVal)
+        return 2 * maxVal - index - 2; // mirror at right/bottom border
+    return index;
+}
+
+void Filter::applyEdgeDetection(Image& img, std::string type) {
     std::cout << "Applying edge detection filter: " << type << std::endl;
-    // if type == "Sobel":
-    //     // Sobel edge detection
-    //     Gx = [[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]];
-    //     Gy = [[-1, -2, -1], [0, 0, 0], [1, 2, 1]];
-    // else if type == "Prewitt":
-    //     // Prewitt edge detection
-    //     Gx = [[-1, 0, 1], [-1, 0, 1], [-1, 0, 1]];
-    //     Gy = [[-1, -1, -1], [0, 0, 0], [1, 1, 1]];
-    // else if type == "Scharr":
-    //     // Scharr edge detection
-    //     Gx = [[-3, 0, 3], [-10, 0, 10], [-3, 0, 3]];
-    //     Gy = [[-3, -10, -3], [0, 0, 0], [3, 10, 3]];
-    // else if type == "RobertsCross":
-    //     // Roberts edge detection
-    //     Gx = [[1, 0], [0, -1]];
-    //     Gy = [[0, 1], [-1, 0]];
-    // else:
-    //     std::cerr << "Error: Invalid edge detection type.\n";
-    //     return;
-    
-    // unsigned char *data = img.getData();
-    // int width = img.getWidth();
-    // int height = img.getHeight();
-    // int channels = img.getChannels();
 
-    // Filter::applyGreyscale(img);
-
-    // // create an empty image to store the edge detection result
-    // unsigned char *edgeData = new unsigned char[width * height];
     int kernelSize = 3;  // default for 3x3 kernels
     int offset = 1;      // center index for 3x3 kernels
-    int Gx[3][3] = {0};
-    int Gy[3][3] = {0};
+    int Gx[3][3] = { 0 };
+    int Gy[3][3] = { 0 };
 
     if (type == "Sobel") {
         int tempGx[3][3] = {
@@ -765,6 +751,7 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
             { 0,  1 },
             { -1, 0 }
         };
+        // Copy the 2x2 kernel values into Gx and Gy.
         for (int i = 0; i < 2; ++i)
             for (int j = 0; j < 2; ++j) {
                 Gx[i][j] = tempGx[i][j];
@@ -776,121 +763,106 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
         return;
     }
 
-    // Convert image to grayscale first.
+    // Convert image to grayscale.
     Filter::applyGreyscale(img);
 
-    unsigned char *data = img.getData();
+    unsigned char* data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
-    int channels = img.getChannels(); // Although the image is grayscale, channels may still be > 1.
-    
-    // Allocate output array (single channel).
-    unsigned char *edgeData = new unsigned char[width * height];
-    //unsigned char *edgeData = (unsigned char *)malloc(width * height * sizeof(unsigned char));
-    // Unrolled convolution for efficiency.
+    int channels = img.getChannels(); // Even though grayscale, channels might still be > 1
+
+    // Allocate output array for single channel edge data.
+    unsigned char* edgeData = new unsigned char[width * height];
+
+    // Precompute mirror indices for each row and column.
+    std::vector<int> rowAbove(height), rowCenter(height), rowBelow(height);
+    for (int i = 0; i < height; ++i) {
+        rowAbove[i] = mirrorIndex(i - 1, height);
+        rowCenter[i] = i;
+        rowBelow[i] = mirrorIndex(i + 1, height);
+    }
+    std::vector<int> colLeft(width), colCenter(width), colRight(width);
+    for (int j = 0; j < width; ++j) {
+        colLeft[j] = mirrorIndex(j - 1, width);
+        colCenter[j] = j;
+        colRight[j] = mirrorIndex(j + 1, width);
+    }
+
     if (kernelSize == 3) {
-        // For each pixel (row i, col j)
+        // Process each pixel using the precomputed mirror indices.
         for (int i = 0; i < height; ++i) {
+            int iAbove = rowAbove[i];
+            int iCenter = rowCenter[i];
+            int iBelow = rowBelow[i];
             for (int j = 0; j < width; ++j) {
+                int jLeft = colLeft[j];
+                int jCenter = colCenter[j];
+                int jRight = colRight[j];
+
                 int sumX = 0, sumY = 0;
-                // Top-left
-                if (i > 0 && j > 0) {
-                    int v = data[((i - 1) * width + (j - 1)) * channels];
-                    sumX += v * Gx[0][0];
-                    sumY += v * Gy[0][0];
-                }
-                // Top-center
-                if (i > 0) {
-                    int v = data[((i - 1) * width + j) * channels];
-                    sumX += v * Gx[0][1];
-                    sumY += v * Gy[0][1];
-                }
-                // Top-right
-                if (i > 0 && j < width - 1) {
-                    int v = data[((i - 1) * width + (j + 1)) * channels];
-                    sumX += v * Gx[0][2];
-                    sumY += v * Gy[0][2];
-                }
-                // Middle-left
-                if (j > 0) {
-                    int v = data[(i * width + (j - 1)) * channels];
-                    sumX += v * Gx[1][0];
-                    sumY += v * Gy[1][0];
-                }
-                // Center
-                {
-                    int v = data[(i * width + j) * channels];
-                    sumX += v * Gx[1][1];
-                    sumY += v * Gy[1][1];
-                }
-                // Middle-right
-                if (j < width - 1) {
-                    int v = data[(i * width + (j + 1)) * channels];
-                    sumX += v * Gx[1][2];
-                    sumY += v * Gy[1][2];
-                }
-                // Bottom-left
-                if (i < height - 1 && j > 0) {
-                    int v = data[((i + 1) * width + (j - 1)) * channels];
-                    sumX += v * Gx[2][0];
-                    sumY += v * Gy[2][0];
-                }
-                // Bottom-center
-                if (i < height - 1) {
-                    int v = data[((i + 1) * width + j) * channels];
-                    sumX += v * Gx[2][1];
-                    sumY += v * Gy[2][1];
-                }
-                // Bottom-right
-                if (i < height - 1 && j < width - 1) {
-                    int v = data[((i + 1) * width + (j + 1)) * channels];
-                    sumX += v * Gx[2][2];
-                    sumY += v * Gy[2][2];
-                }
-                // Compute the 2-norm (Euclidean magnitude) of the gradient.
+                // Access the 3x3 neighborhood without additional if-checks:
+                sumX += data[(iAbove * width + jLeft) * channels] * Gx[0][0];
+                sumY += data[(iAbove * width + jLeft) * channels] * Gy[0][0];
+
+                sumX += data[(iAbove * width + jCenter) * channels] * Gx[0][1];
+                sumY += data[(iAbove * width + jCenter) * channels] * Gy[0][1];
+
+                sumX += data[(iAbove * width + jRight) * channels] * Gx[0][2];
+                sumY += data[(iAbove * width + jRight) * channels] * Gy[0][2];
+
+                sumX += data[(iCenter * width + jLeft) * channels] * Gx[1][0];
+                sumY += data[(iCenter * width + jLeft) * channels] * Gy[1][0];
+
+                sumX += data[(iCenter * width + jCenter) * channels] * Gx[1][1];
+                sumY += data[(iCenter * width + jCenter) * channels] * Gy[1][1];
+
+                sumX += data[(iCenter * width + jRight) * channels] * Gx[1][2];
+                sumY += data[(iCenter * width + jRight) * channels] * Gy[1][2];
+
+                sumX += data[(iBelow * width + jLeft) * channels] * Gx[2][0];
+                sumY += data[(iBelow * width + jLeft) * channels] * Gy[2][0];
+
+                sumX += data[(iBelow * width + jCenter) * channels] * Gx[2][1];
+                sumY += data[(iBelow * width + jCenter) * channels] * Gy[2][1];
+
+                sumX += data[(iBelow * width + jRight) * channels] * Gx[2][2];
+                sumY += data[(iBelow * width + jRight) * channels] * Gy[2][2];
+
                 int magnitude = static_cast<int>(std::sqrt(sumX * sumX + sumY * sumY));
-                if (magnitude > 255)
-                    magnitude = 255;
-                edgeData[i * width + j] = static_cast<unsigned char>(magnitude);
-            }
-        }
-    } 
-    else if (kernelSize == 2) {
-        // Unrolled convolution for Roberts Cross (2x2 kernel).
-        for (int i = 0; i < height; ++i) {
-            for (int j = 0; j < width; ++j) {
-                int sumX = 0, sumY = 0;
-                // Top-left (always valid)
-                {
-                    int v = data[(i * width + j) * channels];
-                    sumX += v * Gx[0][0];
-                    sumY += v * Gy[0][0];
-                }
-                // Top-right
-                if (j < width - 1) {
-                    int v = data[(i * width + (j + 1)) * channels];
-                    sumX += v * Gx[0][1];
-                    sumY += v * Gy[0][1];
-                }
-                // Bottom-left
-                if (i < height - 1) {
-                    int v = data[((i + 1) * width + j) * channels];
-                    sumX += v * Gx[1][0];
-                    sumY += v * Gy[1][0];
-                }
-                // Bottom-right
-                if (i < height - 1 && j < width - 1) {
-                    int v = data[((i + 1) * width + (j + 1)) * channels];
-                    sumX += v * Gx[1][1];
-                    sumY += v * Gy[1][1];
-                }
-                int magnitude = static_cast<int>(std::sqrt(sumX * sumX + sumY * sumY));
-                if (magnitude > 255)
-                    magnitude = 255;
+                // Clamp the magnitude to [0, 255]
+                magnitude = (magnitude > 255 ? 255 : magnitude);
                 edgeData[i * width + j] = static_cast<unsigned char>(magnitude);
             }
         }
     }
+    else if (kernelSize == 2) {
+        // Similar improvements can be applied to the 2x2 branch for Roberts Cross.
+        for (int i = 0; i < height; ++i) {
+            int iCenter = mirrorIndex(i, height);
+            int iBelow = mirrorIndex(i + 1, height);
+            for (int j = 0; j < width; ++j) {
+                int jCenter = mirrorIndex(j, width);
+                int jRight = mirrorIndex(j + 1, width);
+                int sumX = 0, sumY = 0;
+                sumX += data[(iCenter * width + jCenter) * channels] * Gx[0][0];
+                sumY += data[(iCenter * width + jCenter) * channels] * Gy[0][0];
+
+                sumX += data[(iCenter * width + jRight) * channels] * Gx[0][1];
+                sumY += data[(iCenter * width + jRight) * channels] * Gy[0][1];
+
+                sumX += data[(iBelow * width + jCenter) * channels] * Gx[1][0];
+                sumY += data[(iBelow * width + jCenter) * channels] * Gy[1][0];
+
+                sumX += data[(iBelow * width + jRight) * channels] * Gx[1][1];
+                sumY += data[(iBelow * width + jRight) * channels] * Gy[1][1];
+
+                int magnitude = static_cast<int>(std::sqrt(sumX * sumX + sumY * sumY));
+                magnitude = (magnitude > 255 ? 255 : magnitude);
+                edgeData[i * width + j] = static_cast<unsigned char>(magnitude);
+            }
+        }
+    }
+    // Update the image to have one channel and use the new edge data.
     img.setChannels(1);
     img.setData(edgeData);
 }
@@ -1030,29 +1002,16 @@ void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, i
  *                             3D GAUSSIAN BLUR FILTER
  *============================================================================*/
 void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
-    /**
-     * 3D Gaussian Blur filter using three 1D passes (X, Y, Z).
-     * The 1D Gaussian kernel is created and applied along each dimension.
-     * Also uses sliding window approach to compute the weighted average efficiently.
-     * 
-     * @param vol The input volume to be blurred
-     * @param kernelSize The size of the kernel (odd number)
-     * @param stdev The standard deviation of the Gaussian distribution
-     * NOTE: The kernel size must be an odd number.
-     */
-
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
     }
-    // Create the 1D Gaussian kernel
-    std::vector<float> kernel = createGaussianKernel1D(kernelSize, stdev);
 
-    // Temporary volumes for intermediate results
+    std::vector<float> kernel = create3DGaussianKernel1D(kernelSize, stdev);
+
     Volume tempVol1 = vol; // For X and Y passes
     Volume tempVol2 = vol; // For Z pass
 
-    // Apply 1D Gaussian blur in X, Y, and Z dimensions
     applyGaussianBlur1DX(vol, tempVol1, kernel);
     applyGaussianBlur1DY(tempVol1, tempVol2, kernel);
     applyGaussianBlur1DZ(tempVol2, vol, kernel);
@@ -1069,7 +1028,6 @@ std::vector<float> Filter::create3DGaussianKernel1D(int kernelSize, float stdev)
         sum += kernel[i];
     }
 
-    // Normalize the kernel
     for (int i = 0; i < kernelSize; ++i) {
         kernel[i] /= sum;
     }
@@ -1090,17 +1048,16 @@ void Filter::applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vecto
                 for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
 
-                    // Apply the 1D Gaussian kernel along the X-dimension
                     for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
                         int nx = x + kx;
+                        // Extend Padding (Clamp)
+                        if (nx < 0) nx = 0;
+                        if (nx >= width) nx = width - 1;
 
-                        if (nx >= 0 && nx < width) {
-                            unsigned char voxelValue = vol.getVoxel(z, y, nx, c);
-                            sum += voxelValue * kernel[kx + halfKernel];
-                        }
+                        unsigned char voxelValue = vol.getVoxel(z, y, nx, c);
+                        sum += voxelValue * kernel[kx + halfKernel];
                     }
 
-                    // Store the result in the temporary volume
                     tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
@@ -1121,17 +1078,16 @@ void Filter::applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vecto
                 for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
 
-                    // Apply the 1D Gaussian kernel along the Y-dimension
                     for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
                         int ny = y + ky;
+                        // Extend Padding (Clamp)
+                        if (ny < 0) ny = 0;
+                        if (ny >= height) ny = height - 1;
 
-                        if (ny >= 0 && ny < height) {
-                            unsigned char voxelValue = vol.getVoxel(z, ny, x, c);
-                            sum += voxelValue * kernel[ky + halfKernel];
-                        }
+                        unsigned char voxelValue = vol.getVoxel(z, ny, x, c);
+                        sum += voxelValue * kernel[ky + halfKernel];
                     }
 
-                    // Store the result in the temporary volume
                     tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
@@ -1152,17 +1108,16 @@ void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vecto
                 for (int c = 0; c < channels; ++c) {
                     float sum = 0.0f;
 
-                    // Apply the 1D Gaussian kernel along the Z-dimension
                     for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
                         int nz = z + kz;
+                        // Extend Padding (Clamp)
+                        if (nz < 0) nz = 0;
+                        if (nz >= depth) nz = depth - 1;
 
-                        if (nz >= 0 && nz < depth) {
-                            unsigned char voxelValue = vol.getVoxel(nz, y, x, c);
-                            sum += voxelValue * kernel[kz + halfKernel];
-                        }
+                        unsigned char voxelValue = vol.getVoxel(nz, y, x, c);
+                        sum += voxelValue * kernel[kz + halfKernel];
                     }
 
-                    // Store the result in the temporary volume
                     tempVol.setVoxel(z, y, x, static_cast<unsigned char>(sum), c);
                 }
             }
@@ -1189,18 +1144,11 @@ void Filter::applySharpening(Image& img) {
 
     std::vector<unsigned char> newData(width * height * channels);
 
-    // 3¡Á3 Laplacian Kernel
+    // 3x3 Laplacian Kernel
     const int kernel[9] = {
          0, -1,  0,
         -1,  4, -1,
          0, -1,  0
-    };
-
-    // Precompute convolution offset indices to avoid inner loops
-    const int offset[9] = {
-        -width - 1, -width, -width + 1,
-        -1,         0,        1,
-         width - 1,  width,  width + 1
     };
 
     // Iterate over all pixels
@@ -1217,22 +1165,23 @@ void Filter::applySharpening(Image& img) {
 
                 int sum = 0;
 
-                // Apply the 3x3 convolution kernel using precomputed offset indices
+                // Apply the 3x3 convolution kernel
                 for (int i = 0; i < 9; ++i) {
                     int neighborX = x + (i % 3 - 1);
                     int neighborY = y + (i / 3 - 1);
 
-                    // Boundary check to prevent accessing out-of-bounds pixels
-                    if (neighborX >= 0 && neighborX < width && neighborY >= 0 && neighborY < height) {
-                        int neighborIdx = centerIdx + offset[i] * channels + c;
-                        sum += data[neighborIdx] * kernel[i];
-                    }
+                    // Clamp neighbor coordinates to image bounds (extend mode)
+                    int clampedX = std::clamp(neighborX, 0, width - 1);
+                    int clampedY = std::clamp(neighborY, 0, height - 1);
+
+                    int neighborIdx = (clampedY * width + clampedX) * channels + c;
+                    sum += data[neighborIdx] * kernel[i];
                 }
 
                 // I_sharp = I_original + G
                 int sharpValue = data[centerIdx + c] + sum;
 
-                // Range in 0-255
+                // Clamp range to 0-255
                 newData[centerIdx + c] = static_cast<unsigned char>(std::max(0, std::min(255, sharpValue)));
             }
         }
@@ -1241,3 +1190,34 @@ void Filter::applySharpening(Image& img) {
     // Update the original image data
     std::copy(newData.begin(), newData.end(), data);
 }
+
+
+// A helper function that computes the mirror index.
+// For example, if index < 0, it returns -index; if index >= max, it returns 2*max - index - 2.
+inline int mirror(int index, int max) {
+    if (index < 0)
+        return -index;
+    if (index >= max)
+        return 2 * max - index - 2;
+    return index;
+}
+
+// A self-implemented median function for 9 unsigned char values.
+// It uses a simple bubble sort for the small fixed-size array.
+unsigned char median9(unsigned char a0, unsigned char a1, unsigned char a2,
+    unsigned char a3, unsigned char a4, unsigned char a5,
+    unsigned char a6, unsigned char a7, unsigned char a8) {
+    unsigned char arr[9] = { a0, a1, a2, a3, a4, a5, a6, a7, a8 };
+    for (int i = 0; i < 8; ++i) {
+        for (int j = i + 1; j < 9; ++j) {
+            if (arr[j] < arr[i]) {
+                unsigned char temp = arr[i];
+                arr[i] = arr[j];
+                arr[j] = temp;
+            }
+        }
+    }
+    // The median of 9 elements is at index 4 after sorting.
+    return arr[4];
+}
+

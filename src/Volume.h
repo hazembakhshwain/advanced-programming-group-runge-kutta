@@ -6,7 +6,7 @@
 class Volume {
 public:
     // Constructors & Destructor
-    Volume(const std::string &filename); // Load from file
+    Volume(const std::string &filename, const std::string &filenamePrefix); // Load from file
     Volume(int width, int height, int depth, int channels); // Create empty volume
     Volume(const Volume& other); // Copy constructor
     ~Volume();
@@ -29,6 +29,9 @@ public:
     // Voxel access
     unsigned char getVoxel(int x, int y, int z, int channel = 0) const;
     void setVoxel(int x, int y, int z, unsigned char value, int channel = 0);
+
+    // Extract a sub-volume (thin slab) between minZ and maxZ
+    Volume extractSubVolume(int minZ, int maxZ) const;
 
 private:
     int width;

@@ -20,9 +20,10 @@ public:
 private:
     std::unordered_map<std::string, std::vector<std::string>> options;
     std::string input_file, output_file;
-    std::string volume_directory;
+    std::string volume_directory, volume_filename;
     std::string processed_volume_dir = "ProcessedVolume";
     bool is_volume = false;
+    int first_index = 1, last_index = -1; // Thin slab default values
 
     void parseArguments(int argc, char* argv[]);
     void processImage();
@@ -34,26 +35,63 @@ void APImageFilters::parseArguments(int argc, char* argv[]) {
         std::cerr << "Usage: ./APImageFilters (-i <image> | -d <volume>) [options] <output_image>" << std::endl;
         exit(EXIT_FAILURE);
     }
-    
+
+    // Map long options to short equivalents
+    std::unordered_map<std::string, std::string> alias_map = {
+        {"--first", "-f"},
+        {"--last", "-l"},
+        {"--projection", "-p"},
+        {"--slice", "-s"},
+        {"--blur", "-r"},
+        {"--threshold", "-t"},
+        {"--brightness", "-b"},
+        {"--greyscale", "-g"},
+        {"--histogram", "-h"},
+        {"--edge", "-e"},
+        {"--sharpen", "-p"},
+        {"--saltpepper", "-n"}
+    };
+
     for (int i = 1; i < argc - 1; ++i) {
         std::string arg = argv[i];
-        
+
+        // Normalize long options to their short equivalents
+        if (alias_map.count(arg)) {
+            arg = alias_map[arg];
+        }
+
         if (arg == "-i" && i + 1 < argc) {
             input_file = argv[++i];
         } else if (arg == "-d" && i + 1 < argc) {
-            volume_directory = argv[++i];
+            std::string full_path = argv[++i];
+            size_t last_slash = full_path.find_last_of("/");
+            if (last_slash != std::string::npos) {
+                volume_directory = full_path.substr(0, last_slash + 1); // Keep the directory path
+                volume_filename = full_path.substr(last_slash + 1); // Store the base filename
+            } else {
+                volume_directory = full_path; // If no slash, assume it's just the directory
+                volume_filename = "vol"; // Default name if unspecified
+            }
             is_volume = true;
+        } else if (arg == "-f") {
+            if (i + 1 < argc) first_index = std::stoi(argv[++i]);
+        } else if (arg == "-l") {
+            if (i + 1 < argc) last_index = std::stoi(argv[++i]);
         } else if (arg[0] == '-') {
             std::vector<std::string> values;
-            while (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+            while (i + 1 < argc - 1 &&
+                   (argv[i + 1][0] != '-' || 
+                   (std::isdigit(argv[i + 1][1]) || argv[i + 1][1] == '.' || 
+                   (argv[i + 1][0] == '-' && std::isdigit(argv[i + 1][1]))))) {
                 values.push_back(argv[++i]);
             }
             options[arg] = values;
         }
     }
-    
+
     output_file = argv[argc - 1];
 }
+
 
 void APImageFilters::process(int argc, char* argv[]) {
     parseArguments(argc, argv);
@@ -110,27 +148,34 @@ void APImageFilters::processImage() {
 
 void APImageFilters::processVolume() {
     std::string processed_volume_path = processed_volume_dir + "/processed_volume";
-    Volume vol(volume_directory);
+    Volume vol(volume_directory, volume_filename);
     if (!vol.getData()) {
         std::cerr << "Failed to load volume: " << volume_directory << std::endl;
         return;
     }
+    if (last_index == -1) last_index = vol.getDepth(); // Default to full volume
 
     if (options.count("-r") || options.count("--blur")) {
         auto blurArgs = options["-r"];
         if (blurArgs.size() >= 2) {
             std::string type = blurArgs[0];
             int size = std::stoi(blurArgs[1]);
-            float stdev = (blurArgs.size() == 3) ? std::stof(blurArgs[2]) : 1.0f;
+            float stdev = 2.0f; // Default value for stdev
+            
             if (type == "Gaussian") {
+                if (blurArgs.size() >= 3) {
+                    stdev = std::stof(blurArgs[2]);
+                }
                 Filter::applyGaussianBlur3D(vol, size, stdev);
             } else if (type == "Median") {
                 Filter::applyMedianBlur3D(vol, size);
             }
+            
             vol.save(processed_volume_path);
             std::cout << "Saved blurred volume to " << processed_volume_path << "\n";
         }
     }
+
 
     std::unique_ptr<Image> result;
     if (options.count("-s") || options.count("--slice")) {
@@ -138,12 +183,16 @@ void APImageFilters::processVolume() {
         if (sliceArgs.size() == 2) {
             std::string plane = sliceArgs[0];
             int index = std::stoi(sliceArgs[1]);
+
+            // Create a sub-volume with only the thin slab range
+            Volume subVol = vol.extractSubVolume(first_index - 1, last_index - 1);
+
             if (plane == "XY") {
-                result = Slice::extractXY(vol, index);
+                result = Slice::extractXY(subVol, index);
             } else if (plane == "XZ") {
-                result = Slice::extractXZ(vol, index);
+                result = Slice::extractXZ(subVol, index);
             } else if (plane == "YZ") {
-                result = Slice::extractYZ(vol, index);
+                result = Slice::extractYZ(subVol, index);
             }
         }
     }
@@ -151,12 +200,7 @@ void APImageFilters::processVolume() {
         auto projArgs = options["-p"];
         if (!projArgs.empty()) {
             std::string type = projArgs[0];
-            int minZ = 1, maxZ = 0;
-            if (projArgs.size() >= 3) {
-                minZ = std::stoi(projArgs[1]);
-                maxZ = std::stoi(projArgs[2]);
-            }
-            result = Projection::orthographicProjection(vol, type, minZ, maxZ);
+            result = Projection::orthographicProjection(vol, type, first_index, last_index);
         }
     }
     

@@ -37,4 +37,5 @@ build/
 # Scans directories (and their contents)
 Scans/fracture/
 Scans/confuciusornis/
+Scans/TestVolume/
 ProcessedVolume
