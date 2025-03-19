@@ -34,21 +34,37 @@ public:
     // type: 0 = HSV value channel (default), 1 = HSL luminance channel
     static void applyHistogramEqualization(Image &img, std::string type="HSV");
 
-    // Box Blur filter, and auxiliary functions
+    // Box Blur filter
     static void applyBoxBlur(Image& img, int kernelSize);
+
+    // Median Blur filter
+    static void applyMedianBlur(Image& img, int kernelSize);
+    
+    // Gaussian Blur filter
+    static void applyGaussianBlur(Image& img, int kernelSize, float stdev);
+
+    // Edge detection filter
+    static void applyEdgeDetection(Image &img, std::string type);
+
+    // 3D Median Blur filter
+    static void applyMedianBlur3D(Volume& vol, int kernelSize);
+
+    // 3D Gaussian Blur filter
+    static void applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev);
+
+private:
+    // Helper Functions for 2D Box Blur
     static void horizontalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize);
     static void verticalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize);
 
-    // Median Blur filter, and auxiliary functions
-    static void applyMedianBlur(Image& img, int kernelSize);
+    // Helper Functions for 2D Median Blur
     static void initializeHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
         int width, int height, int channels, int c, int y, int xStart, int kernelSize);
     static void updateHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
                      int width, int height, int channels, int c, int y, int x, int kernelSize);
     static unsigned char findMedian(const std::vector<int>& histogram, int count);
-    
-    // Gaussian Blur filter, and auxiliary functions
-    static void applyGaussianBlur(Image& img, int kernelSize, float stdev);
+
+    // Helper Functions for 2D Gaussian Blur
     static std::vector<float> createGaussianKernel1D(int kernelSize, float stdev);
     static void applyGaussianBlur1DHorizontal(const unsigned char* input, unsigned char* output,
         int width, int height, int channels,
@@ -57,27 +73,17 @@ public:
         int width, int height, int channels,
         const std::vector<float>& kernel);
 
-    // Edge detection filter
-    static void applyEdgeDetection(Image &img, std::string type);
-
-    // 3D Gaussian Blur filter
-    static void applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev);
+    // Helper Functions for 3D Median Blur
+    static void initializeHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
+        int width, int height, int depth, int channels, int c, int z, int y, int xStart, int kernelSize);
+    static void updateHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
+        int width, int height, int depth, int channels, int c, int z, int y, int x, int kernelSize);
+    
+    // Helper Functions for 3D Gaussian Blur
     static std::vector<float> create3DGaussianKernel1D(int kernelSize, float stdev);
     static void applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vector<float>& kernel);
     static void applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vector<float>& kernel);
     static void applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vector<float>& kernel);
-
-
-    // 3D Median Blur filter
-    static void applyMedianBlur3D(Volume &vol, int kernelSize);
-
-
-
-private:
-    // Helper functions for sorting (QuickSort): used by MedianBlur
-    static void quickSort(std::vector<unsigned char>& arr, int low, int high);
-    static int partition(std::vector<unsigned char>& arr, int low, int high);
-    
 };
 
 #endif

@@ -893,11 +893,138 @@ void Filter::applyEdgeDetection(Image &img, std::string type){
     }
     img.setChannels(1);
     img.setData(edgeData);
-    
-
-    
 }
 
+
+/*==============================================================================
+ *                             3D MEDIAN BLUR FILTER
+ *============================================================================*/
+void Filter::applyMedianBlur3D(Volume& vol, int kernelSize) {
+    /**
+     * 3D Median Blur Filter using a sliding window approach.
+     * Histograms are used to find the median value for each voxel.
+     * The window slides over the volume, updating the histogram efficiently.
+     * 
+     * @param vol The input volume to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * NOTE: The kernel size must be an odd number.
+     */
+
+    // Check kernel size
+    if (kernelSize < 1) {
+        std::cerr << "Error: Kernel size must be positive." << std::endl;
+        return;
+    }
+    // If kernel size is even, adjust to next odd number
+    if (kernelSize % 2 == 0) {
+        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
+        kernelSize++;
+    }
+    int halfKernel = kernelSize / 2;
+
+    int width = vol.getWidth();
+    int height = vol.getHeight();
+    int depth = vol.getDepth();
+    int channels = vol.getChannels();
+
+    // Temporary volume for storing the blurred output
+    Volume tempVol = vol;
+
+    // Iterate over each channel
+    for (int c = 0; c < channels; ++c) {
+        // Iterate over each depth slice
+        for (int z = 0; z < depth; ++z) {
+            // Iterate over each row
+            for (int y = 0; y < height; ++y) {
+                // Initialize the histogram for the first window in the row
+                std::vector<int> histogram(256, 0); // Histogram for 8-bit voxel values
+                int count = 0;
+                initializeHistogram3D(vol, histogram, count, width, height, depth, channels, c, z, y, 0, kernelSize);
+
+                // Process each voxel in the row
+                for (int x = 0; x < width; ++x) {
+                    // Find the median from the histogram
+                    unsigned char medianValue = findMedian(histogram, count);
+
+                    // Store the median value in the temporary volume
+                    tempVol.setVoxel(z, y, x, medianValue, c);
+
+                    // Slide the window: update the histogram
+                    if (x + halfKernel + 1 < width) {
+                        updateHistogram3D(vol, histogram, count, width, height, depth, channels, c, z, y, x, kernelSize);
+                    }
+                }
+            }
+        }
+    }
+
+    // Copy the result back to the original volume
+    vol = tempVol;
+}
+
+// Auxiliary function to initialize the histogram for the first window in a row
+void Filter::initializeHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
+                                   int width, int height, int depth, int channels, int c, int z, int y, int xStart, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+    count = 0;
+    std::fill(histogram.begin(), histogram.end(), 0); // Reset histogram
+
+    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+        for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+            for (int kx = -halfKernel; kx <= halfKernel; ++kx) {
+                int nx = xStart + kx;
+                int ny = y + ky;
+                int nz = z + kz;
+
+                if (nx >= 0 && nx < width && ny >= 0 && ny < height && nz >= 0 && nz < depth) {
+                    unsigned char voxelValue = vol.getVoxel(nz, ny, nx, c);
+                    histogram[voxelValue]++;
+                    count++;
+                }
+            }
+        }
+    }
+}
+
+// Auxiliary function to update the histogram as the window slides
+void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
+                               int width, int height, int depth, int channels, int c, int z, int y, int x, int kernelSize) {
+    int halfKernel = kernelSize / 2;
+
+    // Remove the leftmost column
+    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+        for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+            int nz = z + kz;
+            int ny = y + ky;
+
+            if (nz >= 0 && nz < depth && ny >= 0 && ny < height) {
+                int leftX = x - halfKernel - 1;
+                if (leftX >= 0) {
+                    unsigned char leftVoxel = vol.getVoxel(nz, ny, leftX, c);
+                    histogram[leftVoxel]--;
+                    count--;
+                }
+            }
+        }
+    }
+
+    // Add the rightmost column
+    for (int kz = -halfKernel; kz <= halfKernel; ++kz) {
+        for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
+            int nz = z + kz;
+            int ny = y + ky;
+
+            if (nz >= 0 && nz < depth && ny >= 0 && ny < height) {
+                int rightX = x + halfKernel + 1;
+                if (rightX < width) {
+                    unsigned char rightVoxel = vol.getVoxel(nz, ny, rightX, c);
+                    histogram[rightVoxel]++;
+                    count++;
+                }
+            }
+        }
+    }
+}
 
 /*==============================================================================
  *                             3D GAUSSIAN BLUR FILTER
@@ -1043,75 +1170,6 @@ void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vecto
     }
 }
 
-/*==============================================================================
- *                             3D MEDIAN BLUR FILTER
- *============================================================================*/
-void Filter::applyMedianBlur3D(Volume &vol, int kernelSize) {
-    // Check kernel size
-    if (kernelSize < 1) {
-        std::cerr << "Error: Kernel size must be positive." << std::endl;
-        return;
-    }
-    // If kernel size is even, adjust to next odd number
-    if (kernelSize % 2 == 0) {
-        std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
-        kernelSize++;
-    }
-    int half = kernelSize / 2;
-
-    int width = vol.getWidth();
-    int height = vol.getHeight();
-    int depth = vol.getDepth();
-    int channels = vol.getChannels();
-
-    // Temporary volume for storing the blurred output
-    Volume tempVol = vol;
-
-    // Use a sliding window to apply median filter
-    for (int x = 0; x < depth; ++x) {
-        for (int y = 0; y < height; ++y) {
-            for (int z = 0; z < width; ++z) {
-                // For each channel
-                for (int c = 0; c < channels; ++c) {
-                    std::vector<unsigned char> neighborhood;
-
-                    // Collect the voxel values in the 3D neighborhood
-                    for (int kx = -half; kx <= half; ++kx) {
-                        for (int ky = -half; ky <= half; ++ky) {
-                            for (int kz = -half; kz <= half; ++kz) {
-                                int pixelX = x + kx;
-                                int pixelY = y + ky;
-                                int pixelZ = z + kz;
-
-                                // Check if the voxel is within the volume boundaries
-                                if (pixelX >= 0 && pixelX < depth &&
-                                    pixelY >= 0 && pixelY < height &&
-                                    pixelZ >= 0 && pixelZ < width) {
-                                    unsigned char voxelValue = vol.getVoxel(pixelX, pixelY, pixelZ, c);
-                                    neighborhood.push_back(voxelValue);
-                                }
-                            }
-                        }
-                    }
-
-                    // Sort the neighborhood values using QuickSort
-                    quickSort(neighborhood, 0, neighborhood.size() - 1);
-
-                    // Find the median value
-                    int medianIndex = neighborhood.size() / 2;
-                    unsigned char medianValue = neighborhood[medianIndex];
-
-                    // Store the median value in the temporary volume
-                    tempVol.setVoxel(x, y, z, medianValue, c);
-                }
-            }
-        }
-    }
-
-    // Copy the result back to the original volume
-    vol = tempVol;
-}
-
 
 /*==============================================================================
  *                             IMAGE SHARPENING FILTER
@@ -1182,35 +1240,4 @@ void Filter::applySharpening(Image& img) {
 
     // Update the original image data
     std::copy(newData.begin(), newData.end(), data);
-}
-
-
-// ====== HELPER SORTING QuickSort IMPLEMENTATION ======
-// Partition function for QuickSort
-int Filter::partition(std::vector<unsigned char>& arr, int low, int high) {
-    unsigned char pivot = arr[high]; // Choose the last element as the pivot
-    int i = low - 1; // Index of the smaller element
-
-    for (int j = low; j < high; ++j) {
-        // If the current element is smaller than or equal to the pivot
-        if (arr[j] <= pivot) {
-            i++; // Increment the index of the smaller element
-            std::swap(arr[i], arr[j]);
-        }
-    }
-    // Swap the pivot element with the element at i+1
-    std::swap(arr[i + 1], arr[high]);
-    return i + 1; // Return the partition index
-}
-
-// QuickSort function
-void Filter::quickSort(std::vector<unsigned char>& arr, int low, int high) {
-    if (low < high) {
-        // Partition the array and get the partition index
-        int pi = partition(arr, low, high);
-
-        // Recursively sort the elements before and after partition
-        quickSort(arr, low, pi - 1);
-        quickSort(arr, pi + 1, high);
-    }
 }
