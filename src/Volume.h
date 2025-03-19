@@ -6,7 +6,7 @@
 class Volume {
 public:
     // Constructors & Destructor
-    Volume(const std::string &filename); // Load from file
+    Volume(const std::string &filename, const std::string &filenamePrefix); // Load from file
     Volume(int width, int height, int depth, int channels); // Create empty volume
     Volume(const Volume& other); // Copy constructor
     ~Volume();
