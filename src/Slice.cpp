@@ -2,7 +2,19 @@
 #include <iostream>
 #include <memory>
 
-// Extract XY slice at given zIndex
+
+/**
+ * @brief Extract a 2D XY slice from a 3D volume.
+ * 
+ * Extracts a 2D XY slice from a 3D volume at the given z-index.
+ * The slice is stored as an Image object.
+ * 
+ * @param volume 3D volume to extract the slice from.
+ * @param zIndex Z-index of the slice to extract.
+ * @return std::unique_ptr<Image> Image object containing the extracted slice.
+ * @throw std::cerr if the z-index is out of range.
+ * @see Volume
+ */
 std::unique_ptr<Image> Slice::extractXY(const Volume& volume, int zIndex) {
     if (zIndex < 0 || zIndex >= volume.getDepth()) {
         std::cerr << "Error: zIndex out of range." << std::endl;
@@ -27,7 +39,18 @@ std::unique_ptr<Image> Slice::extractXY(const Volume& volume, int zIndex) {
     return slice;
 }
 
-// Extract XZ slice at given yIndex
+/**
+ * @brief Extract a 2D XZ slice from a 3D volume.
+ * 
+ * Extracts a 2D XZ slice from a 3D volume at the given y-index.
+ * The slice is stored as an Image object.
+ * 
+ * @param volume 3D volume to extract the slice from.
+ * @param yIndex Y-index of the slice to extract.
+ * @return std::unique_ptr<Image> Image object containing the extracted slice.
+ * @throw std::cerr if the y-index is out of range.
+ * @see Volume
+ */
 std::unique_ptr<Image> Slice::extractXZ(const Volume& volume, int yIndex) {
     if (yIndex < 0 || yIndex >= volume.getHeight()) {
         std::cerr << "Error: yIndex out of range." << std::endl;
@@ -52,7 +75,17 @@ std::unique_ptr<Image> Slice::extractXZ(const Volume& volume, int yIndex) {
     return slice;
 }
 
-// Extract YZ slice at given xIndex
+/**
+ * @brief Extract a 2D YZ slice from a 3D volume.
+ * 
+ * Extracts a 2D YZ slice from a 3D volume at the given x-index.
+ * The slice is stored as an Image object.
+ * 
+ * @param volume 3D volume to extract the slice from.
+ * @param xIndex X-index of the slice to extract.
+ * @return std::unique_ptr<Image> Image object containing the extracted slice.
+ * @throw std::cerr if the x-index is out of range.
+ */
 std::unique_ptr<Image> Slice::extractYZ(const Volume& volume, int xIndex) {
     if (xIndex < 0 || xIndex >= volume.getWidth()) {
         std::cerr << "Error: xIndex out of range." << std::endl;

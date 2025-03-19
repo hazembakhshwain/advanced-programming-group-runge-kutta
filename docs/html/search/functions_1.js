@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['parsearguments_0',['parseArguments',['../class_a_p_image_filters.html#a7e5a511d4d7206b2af7fce94bf31665e',1,'APImageFilters']]],
-  ['process_1',['process',['../class_a_p_image_filters.html#a0e53c26d9c22454d0cb4bde70af2e295',1,'APImageFilters']]],
-  ['processimage_2',['processImage',['../class_a_p_image_filters.html#a7e51c923a621456932729ecec8f3f0fa',1,'APImageFilters']]],
-  ['processvolume_3',['processVolume',['../class_a_p_image_filters.html#aa392251704185f89ae3b02342b8d219d',1,'APImageFilters']]]
+  ['converttohsl_0',['convertToHSL',['../class_image.html#a21c3ff93356c4a640de1f75b820b449a',1,'Image']]],
+  ['converttohsv_1',['convertToHSV',['../class_image.html#adb848077f479c5b7fd90ed9303bd0ab4',1,'Image']]],
+  ['converttorgbfromhsl_2',['convertToRGBFromHSL',['../class_image.html#ac6b0662eb1c37be7868f7cf454957e85',1,'Image']]],
+  ['converttorgbfromhsv_3',['convertToRGBFromHSV',['../class_image.html#a9483f9107e0c04cef9dc034b629ca16b',1,'Image']]]
 ];

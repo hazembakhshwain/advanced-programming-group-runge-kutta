@@ -109,6 +109,11 @@ $(function(){initNavTree('class_projection.html',''); initResizable(true); });
   <div class="headertitle"><div class="title">Projection Class Reference</div></div>
 </div><!--header-->
 <div class="contents">
+
+<p>Creating orthographic projections of a volume.  
+ <a href="#details">More...</a></p>
+
+<p><code>#include &lt;<a class="el" href="_projection_8h_source.html">Projection.h</a>&gt;</code></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
@@ -116,7 +121,11 @@ Static Public Member Functions</h2></td></tr>
 static std::unique_ptr&lt; <a class="el" href="class_image.html">Image</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>orthographicProjection</b> (const <a class="el" href="class_volume.html">Volume</a> &amp;volume, const std::string &amp;type, int minZ, int maxZ)</td></tr>
 <tr class="separator:a4ff311dcbb2ec6ea3ca542aaf5235373"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
-<hr/>The documentation for this class was generated from the following files:<ul>
+<a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
+<div class="textblock"><p>Creating orthographic projections of a volume. </p>
+<p>The class provides a static method for creating orthographic projections of a volume.</p>
+<p>Example usage: </p><div class="fragment"><div class="line"><span class="keyword">auto</span> result = Projection::orthographicProjection(vol, <span class="stringliteral">&quot;MIP&quot;</span>, 1, 100);</div>
+</div><!-- fragment --> </div><hr/>The documentation for this class was generated from the following files:<ul>
 <li>src/<a class="el" href="_projection_8h_source.html">Projection.h</a></li>
 <li>src/<b>Projection.cpp</b></li>
 </ul>

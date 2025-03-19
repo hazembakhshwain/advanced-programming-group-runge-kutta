@@ -113,19 +113,23 @@ $(function(){initNavTree('_slice_8h_source.html',''); initResizable(true); });
 <div class="line"><a id="l00005" name="l00005"></a><span class="lineno">    5</span><span class="preprocessor">#include &quot;Image.h&quot;</span></div>
 <div class="line"><a id="l00006" name="l00006"></a><span class="lineno">    6</span><span class="preprocessor">#include &lt;memory&gt;</span></div>
 <div class="line"><a id="l00007" name="l00007"></a><span class="lineno">    7</span> </div>
-<div class="foldopen" id="foldopen00008" data-start="{" data-end="};">
-<div class="line"><a id="l00008" name="l00008"></a><span class="lineno"><a class="line" href="class_slice.html">    8</a></span><span class="keyword">class </span><a class="code hl_class" href="class_slice.html">Slice</a> {</div>
-<div class="line"><a id="l00009" name="l00009"></a><span class="lineno">    9</span><span class="keyword">public</span>:</div>
-<div class="line"><a id="l00010" name="l00010"></a><span class="lineno">   10</span>    <span class="comment">// Extract a 2D slice from a 3D volume</span></div>
-<div class="line"><a id="l00011" name="l00011"></a><span class="lineno">   11</span>    <span class="keyword">static</span> std::unique_ptr&lt;Image&gt; extractXY(<span class="keyword">const</span> <a class="code hl_class" href="class_volume.html">Volume</a>&amp; volume, <span class="keywordtype">int</span> zIndex);</div>
-<div class="line"><a id="l00012" name="l00012"></a><span class="lineno">   12</span>    <span class="keyword">static</span> std::unique_ptr&lt;Image&gt; extractXZ(<span class="keyword">const</span> <a class="code hl_class" href="class_volume.html">Volume</a>&amp; volume, <span class="keywordtype">int</span> yIndex);</div>
-<div class="line"><a id="l00013" name="l00013"></a><span class="lineno">   13</span>    <span class="keyword">static</span> std::unique_ptr&lt;Image&gt; extractYZ(<span class="keyword">const</span> <a class="code hl_class" href="class_volume.html">Volume</a>&amp; volume, <span class="keywordtype">int</span> xIndex);</div>
-<div class="line"><a id="l00014" name="l00014"></a><span class="lineno">   14</span>};</div>
+<div class="line"><a id="l00008" name="l00008"></a><span class="lineno">    8</span></div>
+<div class="foldopen" id="foldopen00016" data-start="{" data-end="};">
+<div class="line"><a id="l00016" name="l00016"></a><span class="lineno"><a class="line" href="class_slice.html">   16</a></span><span class="keyword">class </span><a class="code hl_class" href="class_slice.html">Slice</a> {</div>
+<div class="line"><a id="l00017" name="l00017"></a><span class="lineno">   17</span><span class="keyword">public</span>:</div>
+<div class="line"><a id="l00018" name="l00018"></a><span class="lineno">   18</span>    <span class="comment">// Extract a 2D slice from a 3D volume</span></div>
+<div class="line"><a id="l00019" name="l00019"></a><span class="lineno">   19</span>    <span class="keyword">static</span> std::unique_ptr&lt;Image&gt; <a class="code hl_function" href="class_slice.html#a1e5403a84928762344903d694833ec68">extractXY</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_volume.html">Volume</a>&amp; volume, <span class="keywordtype">int</span> zIndex);</div>
+<div class="line"><a id="l00020" name="l00020"></a><span class="lineno">   20</span>    <span class="keyword">static</span> std::unique_ptr&lt;Image&gt; <a class="code hl_function" href="class_slice.html#a2ab9d53b9e90b7deabcffb1e88168091">extractXZ</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_volume.html">Volume</a>&amp; volume, <span class="keywordtype">int</span> yIndex);</div>
+<div class="line"><a id="l00021" name="l00021"></a><span class="lineno">   21</span>    <span class="keyword">static</span> std::unique_ptr&lt;Image&gt; <a class="code hl_function" href="class_slice.html#a75086cc9a9b6e0436752faf4a49d46f0">extractYZ</a>(<span class="keyword">const</span> <a class="code hl_class" href="class_volume.html">Volume</a>&amp; volume, <span class="keywordtype">int</span> xIndex);</div>
+<div class="line"><a id="l00022" name="l00022"></a><span class="lineno">   22</span>};</div>
 </div>
-<div class="line"><a id="l00015" name="l00015"></a><span class="lineno">   15</span> </div>
-<div class="line"><a id="l00016" name="l00016"></a><span class="lineno">   16</span><span class="preprocessor">#endif</span></div>
-<div class="ttc" id="aclass_slice_html"><div class="ttname"><a href="class_slice.html">Slice</a></div><div class="ttdef"><b>Definition</b> Slice.h:8</div></div>
-<div class="ttc" id="aclass_volume_html"><div class="ttname"><a href="class_volume.html">Volume</a></div><div class="ttdef"><b>Definition</b> Volume.h:6</div></div>
+<div class="line"><a id="l00023" name="l00023"></a><span class="lineno">   23</span> </div>
+<div class="line"><a id="l00024" name="l00024"></a><span class="lineno">   24</span><span class="preprocessor">#endif</span></div>
+<div class="ttc" id="aclass_slice_html"><div class="ttname"><a href="class_slice.html">Slice</a></div><div class="ttdoc">Extracting 2D slices from a 3D volume.</div><div class="ttdef"><b>Definition</b> Slice.h:16</div></div>
+<div class="ttc" id="aclass_slice_html_a1e5403a84928762344903d694833ec68"><div class="ttname"><a href="class_slice.html#a1e5403a84928762344903d694833ec68">Slice::extractXY</a></div><div class="ttdeci">static std::unique_ptr&lt; Image &gt; extractXY(const Volume &amp;volume, int zIndex)</div><div class="ttdoc">Extract a 2D XY slice from a 3D volume.</div><div class="ttdef"><b>Definition</b> Slice.cpp:18</div></div>
+<div class="ttc" id="aclass_slice_html_a2ab9d53b9e90b7deabcffb1e88168091"><div class="ttname"><a href="class_slice.html#a2ab9d53b9e90b7deabcffb1e88168091">Slice::extractXZ</a></div><div class="ttdeci">static std::unique_ptr&lt; Image &gt; extractXZ(const Volume &amp;volume, int yIndex)</div><div class="ttdoc">Extract a 2D XZ slice from a 3D volume.</div><div class="ttdef"><b>Definition</b> Slice.cpp:54</div></div>
+<div class="ttc" id="aclass_slice_html_a75086cc9a9b6e0436752faf4a49d46f0"><div class="ttname"><a href="class_slice.html#a75086cc9a9b6e0436752faf4a49d46f0">Slice::extractYZ</a></div><div class="ttdeci">static std::unique_ptr&lt; Image &gt; extractYZ(const Volume &amp;volume, int xIndex)</div><div class="ttdoc">Extract a 2D YZ slice from a 3D volume.</div><div class="ttdef"><b>Definition</b> Slice.cpp:89</div></div>
+<div class="ttc" id="aclass_volume_html"><div class="ttname"><a href="class_volume.html">Volume</a></div><div class="ttdoc">Load, save, and process 3D volumes.</div><div class="ttdef"><b>Definition</b> Volume.h:25</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
 <!-- start footer part -->

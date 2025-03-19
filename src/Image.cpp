@@ -7,6 +7,14 @@
 #include <cstring>  // Add this at the top of Volume.cpp
 
 
+/**
+ * @brief Construct a new Image object from the given filename.
+ * 
+ * The image data is loaded using the stb_image library.
+ * 
+ * @param filename The filename of the image to load.
+ * @throw std::cerr if the image fails to load.
+ */
 Image::Image(const std::string &filename) {
     unsigned char* loadedData = stbi_load(filename.c_str(), &width, &height, &channels, 0);
     if (!loadedData) {
@@ -20,6 +28,11 @@ Image::Image(const std::string &filename) {
     stbi_image_free(loadedData); // Free stb_image memory
 }
 
+/**
+ * @brief Destroy the Image object.
+ * 
+ * The image data is freed using the stb_image library.
+ */
 Image::~Image() {
     if (data) {
         // std::cout << "Freeing Image data at " << static_cast<void*>(data) << std::endl;
@@ -28,6 +41,14 @@ Image::~Image() {
     }
 }
 
+/**
+ * @brief Save the image to the given filename.
+ * 
+ * The image data is saved using the stb_image_write library.
+ * 
+ * @param filename The filename to save the image to.
+ * @throw std::cerr if there is no image data to save.
+ */
 void Image::save(const std::string &filename) {
     if (!data) {
         std::cerr << "No image data to save." << std::endl;
@@ -36,10 +57,26 @@ void Image::save(const std::string &filename) {
     stbi_write_png(filename.c_str(), width, height, channels, data, width * channels);
 }
 
+/**
+ * @brief Get the image data.
+ * 
+ * @return The image data.
+ * @throw std::cerr if there is no image data.
+ * @see setData
+ */
 unsigned char* Image::getData() const {
     return data;
 }
 
+/**
+ * @brief Set the image data.
+ * 
+ * The existing image data is freed before setting the new data.
+ * Avoids freeing the same pointer by checking if the new data is the same as the existing data.
+ * 
+ * @param newData The new image data.
+ * @see getData
+ */
 void Image::setData(unsigned char *newData) {
     if (data && data != newData) { // Avoid freeing the same pointer
         // std::cout << "Warning: Overwriting existing Image data at " 
@@ -70,7 +107,13 @@ void Image::setChannels(int newChannels) {
 float min3(float a, float b, float c) { return std::min(a, std::min(b, c)); }
 float max3(float a, float b, float c) { return std::max(a, std::max(b, c)); }
 
-// Convert RGB to HSV
+/**
+ * @brief Convert RGB to HSV.
+ * 
+ * The RGB values are converted to HSV values and stored in the image data.
+ * 
+ * @throw std::cerr if the image does not have RGB channels.
+ */
 void Image::convertToHSV() {
     if (channels < 3) {
         std::cerr << "Error: Image does not have RGB channels.\n";
@@ -110,7 +153,13 @@ void Image::convertToHSV() {
     }
 }
 
-// Convert HSV back to RGB
+/**
+ * @brief Convert HSV back to RGB.
+ * 
+ * The HSV values are converted back to RGB values and stored in the image data.
+ * 
+ * @throw std::cerr if the image does not have RGB channels.
+ */
 void Image::convertToRGBFromHSV() {
     if (channels < 3) {
         std::cerr << "Error: Image does not have RGB channels.\n";
@@ -142,7 +191,13 @@ void Image::convertToRGBFromHSV() {
     }
 }
 
-// Convert RGB to HSL
+/**
+ * @brief Convert RGB to HSL.
+ * 
+ * The RGB values are converted to HSL values and stored in the image data.
+ * 
+ * @throw std::cerr if the image does not have RGB channels.
+ */
 void Image::convertToHSL() {
     if (channels < 3) {
         std::cerr << "Error: Image does not have RGB channels.\n";
@@ -181,7 +236,13 @@ void Image::convertToHSL() {
     }
 }
 
-// Convert HSL back to RGB
+/**
+ * @brief Convert HSL back to RGB.
+ * 
+ * The HSL values are converted back to RGB values and stored in the image data.
+ * 
+ * @throw std::cerr if the image does not have RGB channels.
+ */
 void Image::convertToRGBFromHSL() {
     if (channels < 3) {
         std::cerr << "Error: Image does not have RGB channels.\n";
@@ -215,6 +276,11 @@ void Image::convertToRGBFromHSL() {
 
 #include <cstring> // For memset
 
+/**
+ * @brief Construct a new Image object with the given width, height, and channels.
+ * 
+ * The image data is initialized with zeros.
+ */
 Image::Image(int width, int height, int channels)
     : width(width), height(height), channels(channels) {
     data = new unsigned char[width * height * channels](); // Initialize with zeros
