@@ -20,7 +20,7 @@ public:
 private:
     std::unordered_map<std::string, std::vector<std::string>> options;
     std::string input_file, output_file;
-    std::string volume_directory;
+    std::string volume_directory, volume_filename;
     std::string processed_volume_dir = "ProcessedVolume";
     bool is_volume = false;
     int first_index = 1, last_index = -1; // Thin slab default values
@@ -63,7 +63,15 @@ void APImageFilters::parseArguments(int argc, char* argv[]) {
         if (arg == "-i" && i + 1 < argc) {
             input_file = argv[++i];
         } else if (arg == "-d" && i + 1 < argc) {
-            volume_directory = argv[++i];
+            std::string full_path = argv[++i];
+            size_t last_slash = full_path.find_last_of("/");
+            if (last_slash != std::string::npos) {
+                volume_directory = full_path.substr(0, last_slash + 1); // Keep the directory path
+                volume_filename = full_path.substr(last_slash + 1); // Store the base filename
+            } else {
+                volume_directory = full_path; // If no slash, assume it's just the directory
+                volume_filename = "vol"; // Default name if unspecified
+            }
             is_volume = true;
         } else if (arg == "-f") {
             if (i + 1 < argc) first_index = std::stoi(argv[++i]);
@@ -83,6 +91,7 @@ void APImageFilters::parseArguments(int argc, char* argv[]) {
 
     output_file = argv[argc - 1];
 }
+
 
 void APImageFilters::process(int argc, char* argv[]) {
     parseArguments(argc, argv);
@@ -139,7 +148,7 @@ void APImageFilters::processImage() {
 
 void APImageFilters::processVolume() {
     std::string processed_volume_path = processed_volume_dir + "/processed_volume";
-    Volume vol(volume_directory);
+    Volume vol(volume_directory, volume_filename);
     if (!vol.getData()) {
         std::cerr << "Failed to load volume: " << volume_directory << std::endl;
         return;

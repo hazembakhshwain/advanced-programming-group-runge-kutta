@@ -10,15 +10,21 @@
 namespace fs = std::filesystem;
 
 // Constructor: Load a 3D volume from a directory of ordered images
-Volume::Volume(const std::string &directory) : data(nullptr), width(0), height(0), depth(0), channels(0) {
+Volume::Volume(const std::string &directory, const std::string &filenamePrefix) : data(nullptr), width(0), height(0), depth(0), channels(0) {
     std::vector<std::string> fileList;
     for (const auto &entry : fs::directory_iterator(directory)) {
-        fileList.push_back(entry.path().string());
+        std::string filePath = entry.path().string();
+        std::string fileName = entry.path().filename().string();
+        
+        // Only include files that start with the given prefix
+        if (fileName.rfind(filenamePrefix, 0) == 0) {
+            fileList.push_back(filePath);
+        }
     }
     std::sort(fileList.begin(), fileList.end()); // Ensure proper order
 
     if (fileList.empty()) {
-        std::cerr << "Error: No images found in directory " << directory << std::endl;
+        std::cerr << "Error: No matching images found in directory " << directory << std::endl;
         return;
     }
 
@@ -50,6 +56,7 @@ Volume::Volume(const std::string &directory) : data(nullptr), width(0), height(0
         stbi_image_free(imgData);
     }
 }
+
 
 // Constructor: Create an empty volume
 Volume::Volume(int width, int height, int depth, int channels)
