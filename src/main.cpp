@@ -23,6 +23,7 @@ private:
     std::string volume_directory;
     std::string processed_volume_dir = "ProcessedVolume";
     bool is_volume = false;
+    int first_index = 1, last_index = -1; // Thin slab default values
 
     void parseArguments(int argc, char* argv[]);
     void processImage();
@@ -34,24 +35,31 @@ void APImageFilters::parseArguments(int argc, char* argv[]) {
         std::cerr << "Usage: ./APImageFilters (-i <image> | -d <volume>) [options] <output_image>" << std::endl;
         exit(EXIT_FAILURE);
     }
-    
+
     for (int i = 1; i < argc - 1; ++i) {
         std::string arg = argv[i];
-        
+
         if (arg == "-i" && i + 1 < argc) {
             input_file = argv[++i];
         } else if (arg == "-d" && i + 1 < argc) {
             volume_directory = argv[++i];
             is_volume = true;
+        } else if (arg == "-f" || arg == "--first") {
+            if (i + 1 < argc) first_index = std::stoi(argv[++i]);
+        } else if (arg == "-l" || arg == "--last") {
+            if (i + 1 < argc) last_index = std::stoi(argv[++i]);
         } else if (arg[0] == '-') {
             std::vector<std::string> values;
-            while (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+            while (i + 1 < argc - 1 && 
+                  (argv[i + 1][0] != '-' || 
+                   (std::isdigit(argv[i + 1][1]) || argv[i + 1][1] == '.' || 
+                   (argv[i + 1][0] == '-' && std::isdigit(argv[i + 1][1]))))) {
                 values.push_back(argv[++i]);
             }
             options[arg] = values;
         }
     }
-    
+
     output_file = argv[argc - 1];
 }
 
@@ -115,6 +123,7 @@ void APImageFilters::processVolume() {
         std::cerr << "Failed to load volume: " << volume_directory << std::endl;
         return;
     }
+    if (last_index == -1) last_index = vol.getDepth(); // Default to full volume
 
     if (options.count("-r") || options.count("--blur")) {
         auto blurArgs = options["-r"];
@@ -151,12 +160,7 @@ void APImageFilters::processVolume() {
         auto projArgs = options["-p"];
         if (!projArgs.empty()) {
             std::string type = projArgs[0];
-            int minZ = 1, maxZ = 0;
-            if (projArgs.size() >= 3) {
-                minZ = std::stoi(projArgs[1]);
-                maxZ = std::stoi(projArgs[2]);
-            }
-            result = Projection::orthographicProjection(vol, type, minZ, maxZ);
+            result = Projection::orthographicProjection(vol, type, first_index, last_index);
         }
     }
     
