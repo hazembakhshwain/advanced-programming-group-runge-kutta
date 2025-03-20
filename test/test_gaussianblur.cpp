@@ -31,7 +31,7 @@ bool testGaussianBlur() {
     }
     
     // Save the original image
-    testImage.save("gaussian_blur_original.png");
+    testImage.save("test/images/gaussian_blur_original.png");
     
     // Create copies for different kernel sizes and standard deviations
     Image smallBlurImage(width, height, channels);
@@ -69,10 +69,10 @@ bool testGaussianBlur() {
     Filter::applyGaussianBlur(evenKernelImage, evenKernel, evenStdev);
     
     // Save result images
-    smallBlurImage.save("gaussian_blur_small.png");
-    mediumBlurImage.save("gaussian_blur_medium.png");
-    largeBlurImage.save("gaussian_blur_large.png");
-    evenKernelImage.save("gaussian_blur_even_kernel.png");
+    smallBlurImage.save("test/images/gaussian_blur_small.png");
+    mediumBlurImage.save("test/images/gaussian_blur_medium.png");
+    largeBlurImage.save("test/images/gaussian_blur_large.png");
+    evenKernelImage.save("test/images/gaussian_blur_even_kernel.png");
     
     // Verify Gaussian blur was correctly applied
     bool testPassed = true;

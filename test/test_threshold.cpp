@@ -22,7 +22,7 @@ bool testThresholdFilter() {
     }
     
     // Save the original gradient image
-    testImage.save("threshold_original.png");
+    testImage.save("test/images/threshold_original.png");
     
     // Make copies for different threshold tests
     Image copyHSV(width, height, channels);
@@ -50,9 +50,9 @@ bool testThresholdFilter() {
     Filter::applyThreshold(copyGrayscale, threshold, "");  // Default type
     
     // Save result images
-    copyHSV.save("threshold_hsv_result.png");
-    copyHSL.save("threshold_hsl_result.png");
-    copyGrayscale.save("threshold_grayscale_result.png");
+    copyHSV.save("test/images/threshold_hsv_result.png");
+    copyHSL.save("test/images/threshold_hsl_result.png");
+    copyGrayscale.save("test/images/threshold_grayscale_result.png");
     
     // Verify threshold was correctly applied
     bool testPassed = true;

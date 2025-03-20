@@ -2,7 +2,7 @@
 
 
 // Set a specific voxel value and then read it back to verify correctness.
-void testSetGetVoxel() {
+bool testSetGetVoxel() {
     int width = 4, height = 4, depth = 4, channels = 3;
     Volume vol(width, height, depth, channels);
     
@@ -22,6 +22,7 @@ void testSetGetVoxel() {
     assert(v2 == 200);
     
     std::cout << "TestSetGetVoxel: PASSED." << std::endl;
+    return true;
 }
 // int main() {
 

@@ -24,7 +24,7 @@ bool testHistogramEqualization() {
     }
     
     // Save the original low-contrast image
-    testImage.save("histeq_original.png");
+    testImage.save("test/images/histeq_original.png");
     
     // Create a copy for comparison
     Image originalCopy(width, height, channels);
@@ -35,7 +35,7 @@ bool testHistogramEqualization() {
     Filter::applyHistogramEqualization(testImage, "HSV");
     
     // Save the equalized image
-    testImage.save("histeq_result.png");
+    testImage.save("test/images/histeq_result.png");
     
     // Verify that histogram equalization improved contrast
     bool contrastImproved = false;

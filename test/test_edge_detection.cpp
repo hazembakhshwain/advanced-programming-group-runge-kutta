@@ -31,13 +31,13 @@ bool testEdgeDetection() {
     }
     
     // Save the original image
-    testImage.save("edgedetection_original.png");
+    testImage.save("test/images/edgedetection_original.png");
     
     // Apply the edge detection filter (Sobel)
     Filter::applyEdgeDetection(testImage, "Sobel");
     
     // Save the edge detection result
-    testImage.save("edgedetection_result.png");
+    testImage.save("test/images/edgedetection_result.png");
     
     // Verify that edge detection worked correctly by checking 
     // that we now have a single-channel image with detected edges
