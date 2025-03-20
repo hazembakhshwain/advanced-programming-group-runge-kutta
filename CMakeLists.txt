@@ -42,3 +42,30 @@ enable_testing()
 
 # Include the tests (leave this for now; we'll set up tests later)
 include(${CMAKE_SOURCE_DIR}/cmdtests.cmake)
+
+# Add a separate executable for RunAllTests (but do NOT add it to ctest)
+add_executable(RunAllTests
+    test/test_main.cpp
+    test/test_histogram_equalization.cpp
+    test/test_projection.cpp
+    test/test_slice.cpp
+    test/test_volume.cpp
+    test/test_image.cpp
+    test/test_3dfilters.cpp
+    test/test_greyscale.cpp
+    test/test_threshold.cpp
+    test/test_brightness.cpp
+    test/test_saltpepper.cpp
+    test/test_boxblur.cpp
+    test/test_medianblur.cpp
+    test/test_gaussianblur.cpp
+    test/test_sharpening.cpp
+    test/test_edge_detection.cpp
+    src/Filter.cpp
+    src/Image.cpp
+    src/Volume.cpp
+    src/stb_image_impl.cpp
+    src/Projection.cpp
+    src/Slice.cpp
+)
+
