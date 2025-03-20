@@ -16,6 +16,22 @@ std::unique_ptr<Image> Projection::orthographicProjection(
     int minZ,
     int maxZ)
 {
+    /**
+     * @brief Computes an orthographic projection of a 3D volume.
+     *
+     * Projects a volumetric dataset into a 2D image using various projection methods:
+     * - MIP (Maximum Intensity Projection)
+     * - MinIP (Minimum Intensity Projection)
+     * - meanAIP (Average Intensity Projection)
+     * - medianAIP (Median Intensity Projection)
+     *
+     * @param volume The input 3D volume.
+     * @param type The projection type ("MIP", "MinIP", "meanAIP", "medianAIP").
+     * @param minZ The starting slice (1-indexed).
+     * @param maxZ The ending slice (1-indexed, 0 for full depth).
+     * @return A unique pointer to the projected 2D image, or nullptr if input is invalid.
+     */
+
     // Get volume dimensions: width, height, depth, and number of channels.
     int width = volume.getWidth();
     int height = volume.getHeight();
@@ -57,7 +73,7 @@ std::unique_ptr<Image> Projection::orthographicProjection(
     else if (type == "MinIP") {
         projType = ProjectionType::MinIP;
     }
-    //added mean behind it. it was just AIP
+    //added mean behind it. it was just meanAIP
     else if (type == "meanAIP") {
         projType = ProjectionType::AIP;
     }
@@ -70,15 +86,15 @@ std::unique_ptr<Image> Projection::orthographicProjection(
         std::cerr << "Error: Invalid type." << std::endl;
     }
 
-    // Iterate over every output element (pixel and channel) using a linear index.
+    // Iterate over every output element (pixel and channel) using a linear index
     for (int idx = 0; idx < totalElements; ++idx) {
         unsigned char projectedValue = 0;
         switch (projType) {
         case ProjectionType::MIP: {
-            // Maximum Intensity Projection (MIP): find the maximum value along the z-axis.
+            // Maximum Intensity Projection (MIP): find the maximum value along the z-axis
             unsigned char maxVal = 0;
             for (int z = startZ; z <= endZ; ++z) {
-                // Compute the index in the volume for the current z-slice.
+                // Compute the index in the volume for the current z-slice
                 int volIndex = z * sliceSize + idx;
                 unsigned char val = volData[volIndex];
                 if (val > maxVal) {
@@ -89,7 +105,7 @@ std::unique_ptr<Image> Projection::orthographicProjection(
             break;
         }
         case ProjectionType::MinIP: {
-            // Minimum Intensity Projection (MinIP): find the minimum value along the z-axis.
+            // Minimum Intensity Projection (MinIP): find the minimum value along the z-axis
             unsigned char minVal = 255;
             for (int z = startZ; z <= endZ; ++z) {
                 int volIndex = z * sliceSize + idx;
@@ -102,7 +118,7 @@ std::unique_ptr<Image> Projection::orthographicProjection(
             break;
         }
         case ProjectionType::AIP: {
-            // Average Intensity Projection (AIP): compute the average value along the z-axis.
+            // Average Intensity Projection (AIP): compute the average value along the z-axis
             double sum = 0.0;
             for (int z = startZ; z <= endZ; ++z) {
                 int volIndex = z * sliceSize + idx;
@@ -112,7 +128,7 @@ std::unique_ptr<Image> Projection::orthographicProjection(
             break;
         }
         case ProjectionType::MedianAIP: {
-            // Initialize a histogram array for values 0-255 with all counts set to 0.
+            // Initialize a histogram array for values 0-255 with all counts set to 0
             int hist[256] = { 0 };
 
             // Build the histogram for the current pixel's slab across the z-axis
@@ -163,12 +179,10 @@ std::unique_ptr<Image> Projection::orthographicProjection(
             break;
         }
         }
-        // Write the computed projection value to the output image data.
+        // Write the computed projection value to the output image data
         outData[idx] = projectedValue;
     }
 
     return result;
 }
-
-
 
