@@ -970,7 +970,7 @@ void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, i
             int ny = y + ky;
 
             if (nz >= 0 && nz < depth && ny >= 0 && ny < height) {
-                int leftX = x - halfKernel - 1;
+                int leftX = x - halfKernel; // removed -1 (results match opencv)
                 if (leftX >= 0) {
                     unsigned char leftVoxel = vol.getVoxel(nz, ny, leftX, c);
                     histogram[leftVoxel]--;

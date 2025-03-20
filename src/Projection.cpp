@@ -142,10 +142,12 @@ std::unique_ptr<Image> Projection::orthographicProjection(
     else if (type == "MinIP") {
         projType = ProjectionType::MinIP;
     }
-    else if (type == "AIP") {
+    //added mean behind it. it was just AIP
+    else if (type == "meanAIP") {
         projType = ProjectionType::AIP;
     }
-    else if (type == "MedianAIP") {
+    //uncapitalized the M in medianAIP
+    else if (type == "medianAIP") {
         projType = ProjectionType::MedianAIP;
     }
     else {
