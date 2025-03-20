@@ -13,6 +13,9 @@ This project was developed by the **Runge-Kutta** team as part of the Advanced P
 - Hazem Bakhshwain
 - Adityee Jain
 
+## Project Management
+To streamline task allocation, issue tracking, and code reviews, we utilized **GitHub Projects** ([View Project Board](https://github.com/orgs/ese-ada-lovelace-2024/projects/53/views/1)).
+
 
 ## Table of Contents
 - [Installation Instructions](#installation-instructions)
@@ -191,6 +194,8 @@ open docs/html/index.html
 ## More Information
 
 For more information on the project, see the [report](report.pdf) document.
+
+For more information on analysis and timing test comparisons checks see the [Visual Tests Notebook](vis-test.ipynb).
 
 For more details on the commands, see [command line options](command_line_options.md) file.
 
