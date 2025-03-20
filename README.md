@@ -148,7 +148,7 @@ Some of the covered features include:
 - **Boundary Handling:** Validates that filters handle edge cases (e.g., image boundaries) correctly.
 - **Performance:** Ensures that filters operate efficiently, especially for large kernels or volumes.
 - **Data Integrity:** Verifies that image and volume data is correctly loaded, processed, and saved without corruption.
-- **Parameter Validation:** Tests that filters handle invalid parameters (e.g., negative brightness values, even kernel sizes) gracefully.
+- **Parameter Validation:** Tests that filters handle invalid parameters (e.g., even kernel sizes) gracefully.
 
 
 ## Documentation
