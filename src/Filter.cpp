@@ -127,24 +127,39 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
 }
 
 /*==============================================================================
- *                             BRIGHTNESS FILTER
+ *                             BRIGHTNESS FILTER (With Auto Mode)
  *============================================================================*/
-void Filter::applyBrightness(Image &img, int brightnessOffset) {
+void Filter::applyBrightness(Image &img, int brightnessOffset = 0) {
     /**
      * @brief Adjusts image brightness.
      *
-     * Increases or decreases pixel values by a given offset, clamped to [0, 255].
+     * If brightnessOffset is provided (-255 to 255), it is applied directly.
+     * If no value is given, the function automatically adjusts brightness
+     * so that the average pixel intensity becomes 128.
      *
      * @param img The input image (modified in place).
-     * @param brightnessOffset The adjustment value (-255 to 255).
+     * @param brightnessOffset Optional adjustment value (-255 to 255).
+     *                         Default: Auto mode (adjusts average brightness to 128).
      */
 
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
+    int totalPixels = width * height * channels;
 
-    for (int i = 0; i < width * height * channels; ++i) {
+    if (brightnessOffset == 0) { 
+        // Auto-Brightness: Adjust average pixel value to 128
+        long sum = 0;
+        for (int i = 0; i < totalPixels; ++i) {
+            sum += data[i];
+        }
+
+        int avgBrightness = sum / totalPixels;
+        brightnessOffset = 128 - avgBrightness; // Adjustment to make avg = 128
+    }
+
+    for (int i = 0; i < totalPixels; ++i) {
         int new_value = data[i] + brightnessOffset;
 
         // Pixel value should be in range 0-255
