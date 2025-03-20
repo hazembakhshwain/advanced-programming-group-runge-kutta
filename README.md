@@ -150,6 +150,30 @@ Some of the covered features include:
 - **Data Integrity:** Verifies that image and volume data is correctly loaded, processed, and saved without corruption.
 - **Parameter Validation:** Tests that filters handle invalid parameters (e.g., even kernel sizes) gracefully.
 
+### Running Tests
+
+Make sure your build directory contains the `test/images/` folders:
+```
++-- build
+|   +-- CMakeFiles/
+|   +-- Testing/
+|   +-- APImageFilters
+|   +-- test/
+|   |   +-- images/
+```
+
+To run the pleriminary tests:
+```bash
+cd build
+ctest
+```
+
+To run the general tests:
+```bash
+cd build
+./RunAllTests
+```
+
 
 ## Documentation
 The documentation for this project was generated using [Doxygen](https://www.doxygen.nl/index.html).
