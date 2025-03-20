@@ -8,6 +8,14 @@ Filter::~Filter() {}
  *                             GRAEYSCALE FILTER
  *============================================================================*/
 void Filter::applyGreyscale(Image &img) {
+    /**
+     * @brief Converts an RGB/RGBA image to greyscale.
+     *
+     * Uses the luminance formula and reduces the image to 1 channel.
+     *
+     * @param img The input image (modified in place).
+     */
+
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
@@ -106,6 +114,15 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
  *                             BRIGHTNESS FILTER
  *============================================================================*/
 void Filter::applyBrightness(Image &img, int brightnessOffset) {
+    /**
+     * @brief Adjusts image brightness.
+     *
+     * Increases or decreases pixel values by a given offset, clamped to [0, 255].
+     *
+     * @param img The input image (modified in place).
+     * @param brightnessOffset The adjustment value (-255 to 255).
+     */
+
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
@@ -1130,6 +1147,17 @@ void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vecto
  *                             IMAGE SHARPENING FILTER
  *============================================================================*/
 void Filter::applySharpening(Image& img) {
+    /**
+     * @brief Applies a sharpening filter to an image using a 3x3 Laplacian kernel.
+     *
+     * Enhances edges by applying a convolution-based sharpening filter.
+     * Supports grayscale (1-channel), RGB (3-channel), and RGBA (4-channel) images.
+     * The alpha channel (if present) remains unchanged.
+     *
+     * @param img The input image to be sharpened (modified in place).
+     * @note Only supports 1, 3, or 4 channels. Prints an error if unsupported.
+     */
+
     // Get image information
     unsigned char* data = img.getData();
     int width = img.getWidth();
