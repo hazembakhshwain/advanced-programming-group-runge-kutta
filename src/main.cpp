@@ -148,7 +148,7 @@ void APImageFilters::processImage() {
         if (opt.first == "-g" || opt.first == "--greyscale") {
             Filter::applyGreyscale(img);
         } else if (opt.first == "-b" || opt.first == "--brightness") {
-            int brightnessOffset = (opt.second.empty()) ? 0 : std::stoi(opt.second[0]); // Use auto mode if no value given
+            int brightnessOffset = (opt.second.empty()) ? 666 : std::stoi(opt.second[0]);
             Filter::applyBrightness(img, brightnessOffset);
         } else if (opt.first == "-h" || opt.first == "--histogram") {
             std::string type = (opt.second.empty()) ? "HSV" : opt.second[0];

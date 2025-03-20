@@ -129,40 +129,38 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
 /*==============================================================================
  *                             BRIGHTNESS FILTER (With Auto Mode)
  *============================================================================*/
-void Filter::applyBrightness(Image &img, int brightnessOffset = 0) {
+void Filter::applyBrightness(Image& img, int brightnessOffset) {
     /**
-     * @brief Adjusts image brightness.
+     * @brief Adjusts image brightness to make the average pixel value 128.
      *
-     * If brightnessOffset is provided (-255 to 255), it is applied directly.
-     * If no value is given, the function automatically adjusts brightness
-     * so that the average pixel intensity becomes 128.
+     * If brightnessOffset is given as 666, it calculates a suitable offset
+     * to achieve an average pixel intensity of 128.
      *
      * @param img The input image (modified in place).
-     * @param brightnessOffset Optional adjustment value (-255 to 255).
-     *                         Default: Auto mode (adjusts average brightness to 128).
+     * @param brightnessOffset The adjustment value (ignored if 666).
      */
 
-    unsigned char *data = img.getData();
+    unsigned char* data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
     int totalPixels = width * height * channels;
 
-    if (brightnessOffset == 0) { 
-        // Auto-Brightness: Adjust average pixel value to 128
-        long sum = 0;
-        for (int i = 0; i < totalPixels; ++i) {
-            sum += data[i];
-        }
-
-        int avgBrightness = sum / totalPixels;
-        brightnessOffset = 128 - avgBrightness; // Adjustment to make avg = 128
-    }
-
+    // Compute current mean brightness
+    double currentMean = 0.0;
     for (int i = 0; i < totalPixels; ++i) {
-        int new_value = data[i] + brightnessOffset;
+        currentMean += data[i];
+    }
+    currentMean /= totalPixels;
 
-        // Pixel value should be in range 0-255
+    // Compute the new brightness offset
+    int newOffset = (brightnessOffset == 666) ? (128 - static_cast<int>(currentMean)) : brightnessOffset;
+
+    // Apply brightness adjustment
+    for (int i = 0; i < totalPixels; ++i) {
+        int new_value = data[i] + newOffset;
+
+        // Clamp to [0, 255]
         data[i] = static_cast<unsigned char>(std::max(0, std::min(255, new_value)));
     }
 }
