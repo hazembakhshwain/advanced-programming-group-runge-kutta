@@ -151,6 +151,10 @@ Some of the covered features include:
 - **Parameter Validation:** Tests that filters handle invalid parameters (e.g., even kernel sizes) gracefully.
 
 ### Running Tests
+Go to the project directory, and build the project:
+```bash
+cmake --build build
+```
 
 Make sure your build directory contains the `test/images/` folders:
 ```
