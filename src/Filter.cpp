@@ -827,6 +827,21 @@ void Filter::applyGaussianBlur1DVertical(const unsigned char* input, unsigned ch
 /*==============================================================================
  *                             EDGE DETECTION FILTERS
  *============================================================================*/
+ /**
+  * @brief Compute the mirror index for boundary reflection.
+  * 
+  * @param index The current index.
+  * @param maxVal The maximum value for the index.
+  * @return The mirror index.
+  */
+ inline int mirrorIndex(int index, int maxVal) {
+    if (index < 0)
+        return -index;               // mirror at left/top border
+    if (index >= maxVal)
+        return 2 * maxVal - index - 2; // mirror at right/bottom border
+    return index;
+}
+
 void Filter::applyEdgeDetection(Image& img, std::string type) {
     /**
      * @brief Applies an edge detection filter to an image.
@@ -1025,22 +1040,6 @@ void Filter::applyEdgeDetection(Image& img, std::string type) {
     img.setChannels(1);
     img.setData(edgeData);
 }
-
- /**
-  * @brief Compute the mirror index for boundary reflection.
-  * 
-  * @param index The current index.
-  * @param maxVal The maximum value for the index.
-  * @return The mirror index.
-  */
- inline int mirrorIndex(int index, int maxVal) {
-    if (index < 0)
-        return -index;               // mirror at left/top border
-    if (index >= maxVal)
-        return 2 * maxVal - index - 2; // mirror at right/bottom border
-    return index;
-}
-
 
 /*==============================================================================
  *                             3D MEDIAN BLUR FILTER
