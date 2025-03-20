@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['_7eimage_0',['~Image',['../class_image.html#a0294f63700543e11c0f0da85601c7ae5',1,'Image']]],
-  ['_7evolume_1',['~Volume',['../class_volume.html#ad5d2015f5c0fea005f02be8f6d60b212',1,'Volume']]]
+  ['updatehistogram_0',['updateHistogram',['../class_filter.html#a5beb1e4bd1c72891565bc1f344a111d0',1,'Filter']]],
+  ['updatehistogram3d_1',['updateHistogram3D',['../class_filter.html#a76e4257f3d1bac590aa5ad3cabb88b49',1,'Filter']]]
 ];

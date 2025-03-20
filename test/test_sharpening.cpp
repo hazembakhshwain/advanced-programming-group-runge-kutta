@@ -29,7 +29,7 @@ bool testSharpeningFilter() {
     }
     
     // Save the original image for comparison
-    testImage.save("sharpening_original.png");
+    testImage.save("test/images/sharpening_original.png");
     
     // Create a copy for comparison after sharpening
     Image originalCopy(width, height, channels);
@@ -40,7 +40,7 @@ bool testSharpeningFilter() {
     Filter::applySharpening(testImage);
     
     // Save the sharpened image
-    testImage.save("sharpening_result.png");
+    testImage.save("test/images/sharpening_result.png");
     
     // Verify that sharpening increased contrast along edges
     bool hasSharpened = false;

@@ -1,4 +1,5 @@
 var searchData=
 [
-  ['image_0',['Image',['../class_image.html#a81e88caba6ef6c0ed639bf1f25e9d441',1,'Image::Image(const std::string &amp;filename)'],['../class_image.html#ac3a6c85e37ae6c9782e93154a301fb0b',1,'Image::Image(int width, int height, int channels)']]]
+  ['getdata_0',['getData',['../class_image.html#af64a18013b10c55f92dc79822c6954d6',1,'Image']]],
+  ['getvoxel_1',['getVoxel',['../class_volume.html#af3ba8cdc70e9efe3f82c3b1e19072c89',1,'Volume']]]
 ];

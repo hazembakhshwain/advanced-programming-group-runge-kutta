@@ -16,7 +16,7 @@ bool testSaltPepperNoise() {
     }
     
     // Save the original image
-    testImage.save("salt_pepper_original.png");
+    testImage.save("test/images/salt_pepper_original.png");
     
     // Create copies for different noise levels
     Image lowNoiseImage(width, height, channels);
@@ -50,9 +50,9 @@ bool testSaltPepperNoise() {
     Filter::applySaltPepperNoise(highNoiseImage, highPercentage);
     
     // Save result images
-    lowNoiseImage.save("salt_pepper_low.png");
-    mediumNoiseImage.save("salt_pepper_medium.png");
-    highNoiseImage.save("salt_pepper_high.png");
+    lowNoiseImage.save("test/images/salt_pepper_low.png");
+    mediumNoiseImage.save("test/images/salt_pepper_medium.png");
+    highNoiseImage.save("test/images/salt_pepper_high.png");
     
     // Verify salt and pepper noise was correctly applied
     bool testPassed = true;

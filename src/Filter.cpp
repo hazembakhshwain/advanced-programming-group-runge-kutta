@@ -5,7 +5,7 @@ Filter::~Filter() {}
 
 
 /*==============================================================================
- *                             GRAEYSCALE FILTER
+ *                             GREYSCALE FILTER
  *============================================================================*/
 void Filter::applyGreyscale(Image &img) {
     /**
@@ -179,20 +179,12 @@ void Filter::applySaltPepperNoise(Image &img, float percentage) {
      *
      * @param img The input image (modified in place).
      * @param percentage The percentage of pixels to be affected (0-100).
-     *
-     * @note Only applies to images with at least 3 channels (RGB or RGBA).
-     * @warning If the image lacks RGB channels, the function prints an error and returns.
      */
 
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
-
-    if (channels < 3) {
-        std::cerr << "Error: Image does not have RGB channels. Gaussian blur not applied.\n";
-        return;
-    }
 
     int totalPixels = width * height;
     int numSaltPepper = static_cast<int>(totalPixels * (percentage / 100.0f)); // Number of pixels to modify
@@ -215,6 +207,21 @@ void Filter::applySaltPepperNoise(Image &img, float percentage) {
  *                             HISTORY EQUALIZATION
  *============================================================================*/
 void Filter::applyHistogramEqualization(Image &img, std::string type) {
+    /**
+     * @brief Applies histogram equalization to an image.
+     * 
+     * Histogram equalization is a method in image processing of contrast adjustment using the image's histogram.
+     * It improves the contrast in images by stretching the intensity range.
+     * 
+     * For grayscale images, the histogram equalization is applied directly.
+     * For RGB images, the equalization is applied to the Value (V) channel in HSV color space by default.
+     * 
+     * Avoids using computationally expensive sorting by using the cumulative distribution function (CDF).
+     * 
+     * @param img The input image (modified in place).
+     * @param type The color space for processing ("HSV" or "HSL", default is "HSV").
+     */
+
     // Get image data and properties
     unsigned char *data = img.getData();
     int width = img.getWidth();
@@ -402,6 +409,19 @@ void Filter::applyBoxBlur(Image& img, int kernelSize) {
     delete[] tempData;
 }
 
+/**
+ * @brief Apply a horizontal box blur filter to an image.
+ * 
+ * The horizontal box blur filter applies a 1D box blur kernel to each row of the image.
+ * Helper function for the 2D box blur filter.
+ * 
+ * @param input The input image data.
+ * @param output The output image data.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of channels in the image.
+ * @param kernelSize The size of the kernel (odd number).
+ */
 void Filter::horizontalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize) {
     int halfKernel = kernelSize / 2;
     for (int y = 0; y < height; ++y) {
@@ -443,6 +463,19 @@ void Filter::horizontalBoxBlur(unsigned char* input, unsigned char* output, int 
     }
 }
 
+/**
+ * @brief Apply a vertical box blur filter to an image.
+ * 
+ * The vertical box blur filter applies a 1D box blur kernel to each column of the image.
+ * Helper function for the 2D box blur filter.
+ * 
+ * @param input The input image data.
+ * @param output The output image data.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of channels in the image.
+ * @param kernelSize The size of the kernel (odd number).
+ */
 void Filter::verticalBoxBlur(unsigned char* input, unsigned char* output, int width, int height, int channels, int kernelSize) {
     int halfKernel = kernelSize / 2;
     for (int x = 0; x < width; ++x) {
@@ -548,7 +581,23 @@ void Filter::applyMedianBlur(Image& img, int kernelSize) {
     delete[] tempData;
 }
 
-// Auxiliary function to initialize the histogram for the first window in a row
+/**
+ * @brief Initialize the histogram for the first window in a row.
+ * 
+ * Histogram is computed for the pixel intensities in the window.
+ * The count is the total number of pixels in the window.
+ * 
+ * @param inputData The input image data.
+ * @param histogram The histogram to be initialized.
+ * @param count The total number of pixels in the window.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of channels in the image.
+ * @param c The channel index.
+ * @param y The row index.
+ * @param xStart The starting column index.
+ * @param kernelSize The size of the kernel (odd number).
+ */
 void Filter::initializeHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
     int width, int height, int channels, int c, int y, int xStart, int kernelSize) {
     int halfKernel = kernelSize / 2;
@@ -569,7 +618,22 @@ void Filter::initializeHistogram(const unsigned char* inputData, std::vector<int
     }
 }
 
-// Auxiliary function to update the histogram as the window slides
+/**
+ * @brief Update the histogram as the window slides.
+ * 
+ * The histogram is updated by removing the leftmost column and adding the rightmost column.
+ * 
+ * @param inputData The input image data.
+ * @param histogram The histogram to be updated.
+ * @param count The total number of pixels in the window.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of channels in the image.
+ * @param c The channel index.
+ * @param y The row index.
+ * @param x The column index.
+ * @param kernelSize The size of the kernel (odd number).
+ */
 void Filter::updateHistogram(const unsigned char* inputData, std::vector<int>& histogram, int& count,
 int width, int height, int channels, int c, int y, int x, int kernelSize) {
     int halfKernel = kernelSize / 2;
@@ -578,7 +642,7 @@ int width, int height, int channels, int c, int y, int x, int kernelSize) {
     for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
         int ny = y + ky;
         if (ny >= 0 && ny < height) {
-            int leftX = x - halfKernel - 1;
+            int leftX = x - halfKernel; // removed -1
             
             if (leftX >= 0) {
                 int leftIdx = (ny * width + leftX) * channels + c;
@@ -592,7 +656,7 @@ int width, int height, int channels, int c, int y, int x, int kernelSize) {
     for (int ky = -halfKernel; ky <= halfKernel; ++ky) {
         int ny = y + ky;
         if (ny >= 0 && ny < height) {
-        int rightX = x + halfKernel;
+        int rightX = x + halfKernel + 1; // added +1
             if (rightX < width) {
                 int rightIdx = (ny * width + rightX) * channels + c;
                 histogram[inputData[rightIdx]]++;
@@ -602,7 +666,16 @@ int width, int height, int channels, int c, int y, int x, int kernelSize) {
     }
 }
 
-// Auxiliary function to find the median from the histogram
+/**
+ * @brief Find the median value from the histogram.
+ * 
+ * The median value is the intensity level that splits the histogram into two equal parts.
+ * The histogram is used to find the median efficiently without sorting the pixel values.
+ * 
+ * @param histogram The histogram of pixel intensities.
+ * @param count The total number of pixels in the window.
+ * @return The median intensity value.
+ */
 unsigned char Filter::findMedian(const std::vector<int>& histogram, int count) {
     int medianIndex = count / 2;
     int sum = 0;
@@ -654,6 +727,16 @@ void Filter::applyGaussianBlur(Image& img, int kernelSize, float stdev) {
     delete[] tempData;
 }
 
+/**
+ * @brief Create a 1D Gaussian kernel.
+ * 
+ * The Gaussian kernel is created using the standard deviation.
+ * The kernel is normalized to ensure the sum of weights is 1.
+ * 
+ * @param kernelSize The size of the kernel (odd number).
+ * @param stdev The standard deviation of the Gaussian distribution.
+ * @return The 1D Gaussian kernel.
+ */
 std::vector<float> Filter::createGaussianKernel1D(int kernelSize, float stdev) {
     std::vector<float> kernel(kernelSize);
     float sum = 0.0f;
@@ -673,6 +756,19 @@ std::vector<float> Filter::createGaussianKernel1D(int kernelSize, float stdev) {
     return kernel;
 }
 
+/**
+ * @brief Apply a 1D Gaussian blur filter along the rows of an image.
+ * 
+ * The 1D Gaussian kernel is applied to each row of the image.
+ * The result is stored in the output buffer.
+ * 
+ * @param input The input image data.
+ * @param output The output image data.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of channels in the image.
+ * @param kernel The 1D Gaussian kernel (size must be an odd number).
+ */
 void Filter::applyGaussianBlur1DHorizontal(const unsigned char* input, unsigned char* output,
                                    int width, int height, int channels,
                                    const std::vector<float>& kernel) {
@@ -701,6 +797,19 @@ void Filter::applyGaussianBlur1DHorizontal(const unsigned char* input, unsigned 
     }
 }
 
+/**
+ * @brief Apply a 1D Gaussian blur filter along the columns of an image.
+ * 
+ * The 1D Gaussian kernel is applied to each column of the image.
+ * The result is stored in the output buffer.
+ * 
+ * @param input The input image data.
+ * @param output The output image data.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of channels in the image.
+ * @param kernel The 1D Gaussian kernel (size must be an odd number).
+ */
 void Filter::applyGaussianBlur1DVertical(const unsigned char* input, unsigned char* output,
                                  int width, int height, int channels,
                                  const std::vector<float>& kernel) {
@@ -733,8 +842,14 @@ void Filter::applyGaussianBlur1DVertical(const unsigned char* input, unsigned ch
 /*==============================================================================
  *                             EDGE DETECTION FILTERS
  *============================================================================*/
- // Helper function to compute mirror index for boundary reflection.
-inline int mirrorIndex(int index, int maxVal) {
+ /**
+  * @brief Compute the mirror index for boundary reflection.
+  * 
+  * @param index The current index.
+  * @param maxVal The maximum value for the index.
+  * @return The mirror index.
+  */
+ inline int mirrorIndex(int index, int maxVal) {
     if (index < 0)
         return -index;               // mirror at left/top border
     if (index >= maxVal)
@@ -941,7 +1056,6 @@ void Filter::applyEdgeDetection(Image& img, std::string type) {
     img.setData(edgeData);
 }
 
-
 /*==============================================================================
  *                             3D MEDIAN BLUR FILTER
  *============================================================================*/
@@ -1008,7 +1122,24 @@ void Filter::applyMedianBlur3D(Volume& vol, int kernelSize) {
     vol = tempVol;
 }
 
-// Auxiliary function to initialize the histogram for the first window in a row
+/**
+ * @brief Initialize the histogram for the first window in a row.
+ * 
+ * Histogram is computed for the voxel intensities in the window.
+ * 
+ * @param vol The input volume.
+ * @param histogram The histogram to be initialized.
+ * @param count The total number of voxels in the window.
+ * @param width The width of the volume.
+ * @param height The height of the volume.
+ * @param depth The depth of the volume.
+ * @param channels The number of channels in the volume.
+ * @param c The channel index.
+ * @param z The depth index.
+ * @param y The row index.
+ * @param xStart The starting column index.
+ * @param kernelSize The size of the kernel (odd number). 
+ */
 void Filter::initializeHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
                                    int width, int height, int depth, int channels, int c, int z, int y, int xStart, int kernelSize) {
     int halfKernel = kernelSize / 2;
@@ -1032,7 +1163,24 @@ void Filter::initializeHistogram3D(const Volume& vol, std::vector<int>& histogra
     }
 }
 
-// Auxiliary function to update the histogram as the window slides
+/**
+ * @brief Update the histogram as the window slides.
+ * 
+ * The histogram is updated by removing the leftmost column and adding the rightmost column.
+ * 
+ * @param vol The input volume.
+ * @param histogram The histogram to be updated.
+ * @param count The total number of voxels in the window.
+ * @param width The width of the volume.
+ * @param height The height of the volume.
+ * @param depth The depth of the volume.
+ * @param channels The number of channels in the volume.
+ * @param c The channel index.
+ * @param z The depth index.
+ * @param y The row index.
+ * @param x The column index.
+ * @param kernelSize The size of the kernel (odd number).
+ */
 void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, int& count,
                                int width, int height, int depth, int channels, int c, int z, int y, int x, int kernelSize) {
     int halfKernel = kernelSize / 2;
@@ -1076,6 +1224,18 @@ void Filter::updateHistogram3D(const Volume& vol, std::vector<int>& histogram, i
  *                             3D GAUSSIAN BLUR FILTER
  *============================================================================*/
 void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
+    /**
+     * @brief 3D Gaussian Blur Filter using three 1D passes (X, Y, Z).
+     * 
+     * The 1D Gaussian kernel is created and applied along each dimension.
+     * The volume is blurred in 3D using three passes for each dimension.
+     * 
+     * @param vol The input volume to be blurred
+     * @param kernelSize The size of the kernel (odd number)
+     * @param stdev The standard deviation of the Gaussian distribution
+     * @throw std::cerr if kernel size is even
+     */
+
     if (kernelSize % 2 == 0) {
         std::cerr << "Warning: Kernel size is even, adjusting to " << kernelSize + 1 << "." << std::endl;
         kernelSize++;
@@ -1091,6 +1251,15 @@ void Filter::applyGaussianBlur3D(Volume& vol, int kernelSize, float stdev) {
     applyGaussianBlur1DZ(tempVol2, vol, kernel);
 }
 
+/**
+ * @brief Create a 1D Gaussian kernel.
+ * 
+ * The Gaussian kernel is created using the standard deviation.
+ * The kernel is normalized to ensure the sum of weights is 1.
+ * 
+ * @param kernelSize The size of the kernel (odd number).
+ * @param stdev The standard deviation of the Gaussian distribution.
+ */
 std::vector<float> Filter::create3DGaussianKernel1D(int kernelSize, float stdev) {
     std::vector<float> kernel(kernelSize);
     float sum = 0.0f;
@@ -1109,6 +1278,16 @@ std::vector<float> Filter::create3DGaussianKernel1D(int kernelSize, float stdev)
     return kernel;
 }
 
+/**
+ * @brief Apply a 1D Gaussian blur filter along the X dimension of a volume.
+ * 
+ * The 1D Gaussian kernel is applied to each row of each depth slice.
+ * The result is stored in the output buffer.
+ * 
+ * @param vol The input volume data.
+ * @param tempVol The temporary volume data.
+ * @param kernel The 1D Gaussian kernel (size must be an odd number).
+ */
 void Filter::applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
     int width = vol.getWidth();
     int height = vol.getHeight();
@@ -1139,6 +1318,16 @@ void Filter::applyGaussianBlur1DX(Volume& vol, Volume& tempVol, const std::vecto
     }
 }
 
+/**
+ * @brief Apply a 1D Gaussian blur filter along the Y dimension of a volume.
+ * 
+ * The 1D Gaussian kernel is applied to each column of each depth slice.
+ * The result is stored in the output buffer.
+ * 
+ * @param vol The input volume data.
+ * @param tempVol The temporary volume data.
+ * @param kernel The 1D Gaussian kernel (size must be an odd number).
+ */
 void Filter::applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
     int width = vol.getWidth();
     int height = vol.getHeight();
@@ -1169,6 +1358,15 @@ void Filter::applyGaussianBlur1DY(Volume& vol, Volume& tempVol, const std::vecto
     }
 }
 
+/**
+ * @brief Apply a 1D Gaussian blur filter along the Z dimension of a volume.
+ * 
+ * The 1D Gaussian kernel is applied to each depth slice.
+ * 
+ * @param vol The input volume data.
+ * @param tempVol The temporary volume data.
+ * @param kernel The 1D Gaussian kernel (size must be an odd number).
+ */
 void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vector<float>& kernel) {
     int width = vol.getWidth();
     int height = vol.getHeight();
@@ -1276,9 +1474,15 @@ void Filter::applySharpening(Image& img) {
     std::copy(newData.begin(), newData.end(), data);
 }
 
-
-// A helper function that computes the mirror index.
-// For example, if index < 0, it returns -index; if index >= max, it returns 2*max - index - 2.
+/**
+ * @brief Compute the mirror index for boundary reflection.
+ * 
+ * A helper function that computes the mirror index.
+ * For example, if index < 0, it returns -index; if index >= max, it returns 2*max - index - 2.
+ * 
+ * @param index The current index.
+ * @param max The maximum value for the index.
+ */
 inline int mirror(int index, int max) {
     if (index < 0)
         return -index;
@@ -1287,8 +1491,15 @@ inline int mirror(int index, int max) {
     return index;
 }
 
-// A self-implemented median function for 9 unsigned char values.
-// It uses a simple bubble sort for the small fixed-size array.
+/**
+ * @brief Compute the median of 9 unsigned char values.
+ * 
+ * A self-implemented median function for 9 unsigned char values.
+ * It uses a simple bubble sort for the small fixed-size array.
+ * 
+ * @param a0-a8 The 9 unsigned char values.
+ * @return The median of the 9 values.
+ */
 unsigned char median9(unsigned char a0, unsigned char a1, unsigned char a2,
     unsigned char a3, unsigned char a4, unsigned char a5,
     unsigned char a6, unsigned char a7, unsigned char a8) {
@@ -1305,4 +1516,3 @@ unsigned char median9(unsigned char a0, unsigned char a1, unsigned char a2,
     // The median of 9 elements is at index 4 after sorting.
     return arr[4];
 }
-

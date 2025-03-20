@@ -31,7 +31,7 @@ bool testBoxBlur() {
     }
     
     // Save the original image
-    testImage.save("boxblur_original.png");
+    testImage.save("test/images/boxblur_original.png");
     
     // Create copies for different kernel sizes
     Image smallBlurImage(width, height, channels);
@@ -62,10 +62,10 @@ bool testBoxBlur() {
     Filter::applyBoxBlur(evenKernelImage, evenKernel);
     
     // Save result images
-    smallBlurImage.save("boxblur_small.png");
-    mediumBlurImage.save("boxblur_medium.png");
-    largeBlurImage.save("boxblur_large.png");
-    evenKernelImage.save("boxblur_even_kernel.png");
+    smallBlurImage.save("test/images/boxblur_small.png");
+    mediumBlurImage.save("test/images/boxblur_medium.png");
+    largeBlurImage.save("test/images/boxblur_large.png");
+    evenKernelImage.save("test/images/boxblur_even_kernel.png");
     
     // Verify box blur was correctly applied
     bool testPassed = true;

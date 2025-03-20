@@ -89,7 +89,7 @@ bool testProjectionMinIP() {
 bool testProjectionAIP() {
     std::cout << "Testing Projection AIP..." << std::endl;
     Volume vol = createTestVolume();
-    auto projected = Projection::orthographicProjection(vol, "AIP", 1, 3);
+    auto projected = Projection::orthographicProjection(vol, "meanAIP", 1, 3);
     unsigned char* projData = projected->getData();
     int width = vol.getWidth();
     
@@ -117,7 +117,7 @@ bool testProjectionAIP() {
 bool testProjectionMedianAIP() {
     std::cout << "Testing Projection MedianAIP..." << std::endl;
     Volume vol = createTestVolume();
-    auto projected = Projection::orthographicProjection(vol, "MedianAIP", 1, 3);
+    auto projected = Projection::orthographicProjection(vol, "medianAIP", 1, 3);
     unsigned char* projData = projected->getData();
     int width = vol.getWidth();
     

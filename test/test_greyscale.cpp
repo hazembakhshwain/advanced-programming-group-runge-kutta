@@ -23,7 +23,7 @@ bool testGreyscaleConversion() {
     }
     
     // Save the original color image
-    testImage.save("greyscale_original.png");
+    testImage.save("test/images/greyscale_original.png");
     
     // Create a copy for verification
     Image originalCopy(width, height, channels);
@@ -34,7 +34,7 @@ bool testGreyscaleConversion() {
     Filter::applyGreyscale(testImage);
     
     // Save the greyscale image
-    testImage.save("greyscale_result.png");
+    testImage.save("test/images/greyscale_result.png");
     
     // Verify the greyscale conversion
     bool conversionCorrect = true;

@@ -23,7 +23,7 @@ bool testBrightnessFilter() {
     }
     
     // Save the original image
-    testImage.save("brightness_original.png");
+    testImage.save("test/images/brightness_original.png");
     
     // Create copies for different brightness adjustments
     Image increasedImage(width, height, channels);
@@ -54,10 +54,10 @@ bool testBrightnessFilter() {
     Filter::applyBrightness(extremeDecreaseImage, extremeDecreaseOffset);
     
     // Save result images
-    increasedImage.save("brightness_increased.png");
-    decreasedImage.save("brightness_decreased.png");
-    extremeIncreaseImage.save("brightness_extreme_increase.png");
-    extremeDecreaseImage.save("brightness_extreme_decrease.png");
+    increasedImage.save("test/images/brightness_increased.png");
+    decreasedImage.save("test/images/brightness_decreased.png");
+    extremeIncreaseImage.save("test/images/brightness_extreme_increase.png");
+    extremeDecreaseImage.save("test/images/brightness_extreme_decrease.png");
     
     // Verify brightness was correctly applied
     bool testPassed = true;

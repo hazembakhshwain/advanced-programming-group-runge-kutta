@@ -11,6 +11,24 @@
 #include <vector>     // For Median Blur
 
 
+/**
+ * @class Filter
+ * @brief A collection of image processing filters.
+ * 
+ * The Filter class provides a set of static methods for applying various filters to images.
+ * Filters include greyscale conversion, thresholding, brightness adjustment, noise addition,
+ * histogram equalization, blurring, edge detection, and more.
+ * 
+ * The class also includes 3D filters for volume data; 3D median and Gaussian blurring.
+ * 
+ * Example usage:
+ * @code
+ * Image img("input.png");
+ * Filter::applyGreyscale(img);
+ * Filter::applyThreshold(img, 128);
+ * img.save("output.png");
+ * @endcode
+ */
 class Filter {
 public:
     // Constructor & Destructor

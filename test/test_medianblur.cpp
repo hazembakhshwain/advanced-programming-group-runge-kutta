@@ -33,7 +33,7 @@ bool testMedianBlur() {
     }
     
     // Save the original noisy image
-    testImage.save("median_blur_original.png");
+    testImage.save("test/images/median_blur_original.png");
     
     // Create copies for different kernel sizes
     Image smallKernelImage(width, height, channels);
@@ -69,11 +69,11 @@ bool testMedianBlur() {
     Filter::applyMedianBlur(negativeKernelImage, negativeKernel);
     
     // Save result images
-    smallKernelImage.save("median_blur_small.png");
-    mediumKernelImage.save("median_blur_medium.png");
-    largeKernelImage.save("median_blur_large.png");
-    evenKernelImage.save("median_blur_even_kernel.png");
-    negativeKernelImage.save("median_blur_negative_kernel.png");
+    smallKernelImage.save("test/images/median_blur_small.png");
+    mediumKernelImage.save("test/images/median_blur_medium.png");
+    largeKernelImage.save("test/images/median_blur_large.png");
+    evenKernelImage.save("test/images/median_blur_even_kernel.png");
+    negativeKernelImage.save("test/images/median_blur_negative_kernel.png");
     
     // Verify median blur was correctly applied
     bool testPassed = true;
