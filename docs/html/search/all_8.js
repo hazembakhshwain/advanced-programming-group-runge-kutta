@@ -1,7 +1,8 @@
 var searchData=
 [
-  ['save_0',['save',['../class_image.html#ae7cb0abde81257564d31a6c6ac71f1a6',1,'Image::save()'],['../class_volume.html#ac968d203bce5aedacecd8e4939fe1251',1,'Volume::save()']]],
-  ['setdata_1',['setData',['../class_image.html#a7d4a87c81ee9493400e1ef8fb0eb08d0',1,'Image']]],
-  ['setvoxel_2',['setVoxel',['../class_volume.html#a7d0b8cf0d0ec5ea0b5a8938f8b90a5dc',1,'Volume']]],
-  ['slice_3',['Slice',['../class_slice.html',1,'']]]
+  ['parsearguments_0',['parseArguments',['../class_a_p_image_filters.html#a7e5a511d4d7206b2af7fce94bf31665e',1,'APImageFilters']]],
+  ['process_1',['process',['../class_a_p_image_filters.html#a0e53c26d9c22454d0cb4bde70af2e295',1,'APImageFilters']]],
+  ['processimage_2',['processImage',['../class_a_p_image_filters.html#a7e51c923a621456932729ecec8f3f0fa',1,'APImageFilters']]],
+  ['processvolume_3',['processVolume',['../class_a_p_image_filters.html#aa392251704185f89ae3b02342b8d219d',1,'APImageFilters']]],
+  ['projection_4',['Projection',['../class_projection.html',1,'']]]
 ];

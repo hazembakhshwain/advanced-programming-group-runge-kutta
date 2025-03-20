@@ -1,4 +1,7 @@
 var searchData=
 [
-  ['volume_0',['Volume',['../class_volume.html#a65116c75d46423affea29fc504c7b601',1,'Volume::Volume(const std::string &amp;filename, const std::string &amp;filenamePrefix)'],['../class_volume.html#aa6461e1d80cd9026255b80c9c7797dc5',1,'Volume::Volume(int width, int height, int depth, int channels)'],['../class_volume.html#a4f87105c35fbc29499e86c386e8e7243',1,'Volume::Volume(const Volume &amp;other)']]]
+  ['parsearguments_0',['parseArguments',['../class_a_p_image_filters.html#a7e5a511d4d7206b2af7fce94bf31665e',1,'APImageFilters']]],
+  ['process_1',['process',['../class_a_p_image_filters.html#a0e53c26d9c22454d0cb4bde70af2e295',1,'APImageFilters']]],
+  ['processimage_2',['processImage',['../class_a_p_image_filters.html#a7e51c923a621456932729ecec8f3f0fa',1,'APImageFilters']]],
+  ['processvolume_3',['processVolume',['../class_a_p_image_filters.html#aa392251704185f89ae3b02342b8d219d',1,'APImageFilters']]]
 ];

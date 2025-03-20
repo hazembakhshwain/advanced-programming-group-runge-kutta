@@ -117,15 +117,72 @@ $(function(){initNavTree('class_projection.html',''); initResizable(true); });
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
-<tr class="memitem:a4ff311dcbb2ec6ea3ca542aaf5235373" id="r_a4ff311dcbb2ec6ea3ca542aaf5235373"><td class="memItemLeft" align="right" valign="top"><a id="a4ff311dcbb2ec6ea3ca542aaf5235373" name="a4ff311dcbb2ec6ea3ca542aaf5235373"></a>
-static std::unique_ptr&lt; <a class="el" href="class_image.html">Image</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><b>orthographicProjection</b> (const <a class="el" href="class_volume.html">Volume</a> &amp;volume, const std::string &amp;type, int minZ, int maxZ)</td></tr>
+<tr class="memitem:a4ff311dcbb2ec6ea3ca542aaf5235373" id="r_a4ff311dcbb2ec6ea3ca542aaf5235373"><td class="memItemLeft" align="right" valign="top">static std::unique_ptr&lt; <a class="el" href="class_image.html">Image</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4ff311dcbb2ec6ea3ca542aaf5235373">orthographicProjection</a> (const <a class="el" href="class_volume.html">Volume</a> &amp;volume, const std::string &amp;type, int minZ, int maxZ)</td></tr>
 <tr class="separator:a4ff311dcbb2ec6ea3ca542aaf5235373"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Creating orthographic projections of a volume. </p>
 <p>The class provides a static method for creating orthographic projections of a volume.</p>
-<p>Example usage: </p><div class="fragment"><div class="line"><span class="keyword">auto</span> result = Projection::orthographicProjection(vol, <span class="stringliteral">&quot;MIP&quot;</span>, 1, 100);</div>
-</div><!-- fragment --> </div><hr/>The documentation for this class was generated from the following files:<ul>
+<p>Example usage: </p><div class="fragment"><div class="line"><span class="keyword">auto</span> result = <a class="code hl_function" href="#a4ff311dcbb2ec6ea3ca542aaf5235373">Projection::orthographicProjection</a>(vol, <span class="stringliteral">&quot;MIP&quot;</span>, 1, 100);</div>
+<div class="ttc" id="aclass_projection_html_a4ff311dcbb2ec6ea3ca542aaf5235373"><div class="ttname"><a href="#a4ff311dcbb2ec6ea3ca542aaf5235373">Projection::orthographicProjection</a></div><div class="ttdeci">static std::unique_ptr&lt; Image &gt; orthographicProjection(const Volume &amp;volume, const std::string &amp;type, int minZ, int maxZ)</div><div class="ttdef"><b>Definition</b> Projection.cpp:13</div></div>
+</div><!-- fragment --> </div><h2 class="groupheader">Member Function Documentation</h2>
+<a id="a4ff311dcbb2ec6ea3ca542aaf5235373" name="a4ff311dcbb2ec6ea3ca542aaf5235373"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a4ff311dcbb2ec6ea3ca542aaf5235373">&#9670;&#160;</a></span>orthographicProjection()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::unique_ptr&lt; <a class="el" href="class_image.html">Image</a> &gt; Projection::orthographicProjection </td>
+          <td>(</td>
+          <td class="paramtype">const <a class="el" href="class_volume.html">Volume</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>volume</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>type</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>minZ</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>maxZ</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel static">static</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<p>Computes an orthographic projection of a 3D volume.</p>
+<p>Projects a volumetric dataset into a 2D image using various projection methods:</p><ul>
+<li>MIP (Maximum Intensity <a class="el" href="class_projection.html" title="Creating orthographic projections of a volume.">Projection</a>)</li>
+<li>MinIP (Minimum Intensity <a class="el" href="class_projection.html" title="Creating orthographic projections of a volume.">Projection</a>)</li>
+<li>meanAIP (Average Intensity <a class="el" href="class_projection.html" title="Creating orthographic projections of a volume.">Projection</a>)</li>
+<li>medianAIP (Median Intensity <a class="el" href="class_projection.html" title="Creating orthographic projections of a volume.">Projection</a>)</li>
+</ul>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">volume</td><td>The input 3D volume. </td></tr>
+    <tr><td class="paramname">type</td><td>The projection type ("MIP", "MinIP", "meanAIP", "medianAIP"). </td></tr>
+    <tr><td class="paramname">minZ</td><td>The starting slice (1-indexed). </td></tr>
+    <tr><td class="paramname">maxZ</td><td>The ending slice (1-indexed, 0 for full depth). </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>A unique pointer to the projected 2D image, or nullptr if input is invalid.</dd></dl>
+
+</div>
+</div>
+<hr/>The documentation for this class was generated from the following files:<ul>
 <li>src/<a class="el" href="_projection_8h_source.html">Projection.h</a></li>
 <li>src/<b>Projection.cpp</b></li>
 </ul>

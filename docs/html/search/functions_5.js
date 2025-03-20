@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['operator_3d_0',['operator=',['../class_volume.html#abab2d635d717602f5f1b689dff23b4e9',1,'Volume']]]
+  ['horizontalboxblur_0',['horizontalBoxBlur',['../class_filter.html#a5a5a22780dbc6da21d2e9fc88f388072',1,'Filter']]]
 ];

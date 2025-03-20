@@ -1,7 +1,6 @@
 var searchData=
 [
-  ['parsearguments_0',['parseArguments',['../class_a_p_image_filters.html#a7e5a511d4d7206b2af7fce94bf31665e',1,'APImageFilters']]],
-  ['process_1',['process',['../class_a_p_image_filters.html#a0e53c26d9c22454d0cb4bde70af2e295',1,'APImageFilters']]],
-  ['processimage_2',['processImage',['../class_a_p_image_filters.html#a7e51c923a621456932729ecec8f3f0fa',1,'APImageFilters']]],
-  ['processvolume_3',['processVolume',['../class_a_p_image_filters.html#aa392251704185f89ae3b02342b8d219d',1,'APImageFilters']]]
+  ['image_0',['Image',['../class_image.html#a81e88caba6ef6c0ed639bf1f25e9d441',1,'Image::Image(const std::string &amp;filename)'],['../class_image.html#ac3a6c85e37ae6c9782e93154a301fb0b',1,'Image::Image(int width, int height, int channels)']]],
+  ['initializehistogram_1',['initializeHistogram',['../class_filter.html#ad3bf8598738c7fadbfc8094bb3c21801',1,'Filter']]],
+  ['initializehistogram3d_2',['initializeHistogram3D',['../class_filter.html#a362a8ecf2b483023803cba4daf9a3559',1,'Filter']]]
 ];
