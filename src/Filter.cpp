@@ -8,6 +8,14 @@ Filter::~Filter() {}
  *                             GRAEYSCALE FILTER
  *============================================================================*/
 void Filter::applyGreyscale(Image &img) {
+    /**
+     * @brief Converts an RGB/RGBA image to greyscale.
+     *
+     * Uses the luminance formula and reduces the image to 1 channel.
+     *
+     * @param img The input image (modified in place).
+     */
+
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
@@ -35,6 +43,22 @@ void Filter::applyGreyscale(Image &img) {
  *                             THRESHOLD FILTER
  *============================================================================*/
 void Filter::applyThreshold(Image& img, int threshold, const std::string& type) {
+    /**
+     * @brief Applies a threshold filter to an image.
+     *
+     * Converts an image to binary form by thresholding intensity values.
+     * For grayscale images, values below the threshold are set to 0, and above to 255.
+     * For RGB/RGBA images, the threshold is applied to the V channel (HSV) or L channel (HSL).
+     *
+     * @param img The input image (modified in place).
+     * @param threshold The threshold value (0-255).
+     * @param type The color space for processing ("HSV" or "HSL", default is "HSV").
+     *
+     * @note The function modifies only grayscale or RGB/RGBA images.
+     *       For RGB/RGBA images, saturation is set to 0 to avoid color tint.
+     * @warning If an invalid threshold or unsupported channel format is provided, an error is printed.
+     */
+
     if (threshold < 0 || threshold > 255) {
         std::cerr << "Error: Threshold value must be between 0 and 255.\n";
         return;
@@ -106,6 +130,15 @@ void Filter::applyThreshold(Image& img, int threshold, const std::string& type) 
  *                             BRIGHTNESS FILTER
  *============================================================================*/
 void Filter::applyBrightness(Image &img, int brightnessOffset) {
+    /**
+     * @brief Adjusts image brightness.
+     *
+     * Increases or decreases pixel values by a given offset, clamped to [0, 255].
+     *
+     * @param img The input image (modified in place).
+     * @param brightnessOffset The adjustment value (-255 to 255).
+     */
+
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
@@ -123,6 +156,19 @@ void Filter::applyBrightness(Image &img, int brightnessOffset) {
  *                             SALT & PEPPER NOISE
  *============================================================================*/
 void Filter::applySaltPepperNoise(Image &img, float percentage) {
+    /**
+     * @brief Adds salt-and-pepper noise to an image.
+     *
+     * Randomly replaces a percentage of pixels with black (0) or white (255) noise.
+     * The noise is applied only to RGB channels, leaving alpha (if present) unchanged.
+     *
+     * @param img The input image (modified in place).
+     * @param percentage The percentage of pixels to be affected (0-100).
+     *
+     * @note Only applies to images with at least 3 channels (RGB or RGBA).
+     * @warning If the image lacks RGB channels, the function prints an error and returns.
+     */
+
     unsigned char *data = img.getData();
     int width = img.getWidth();
     int height = img.getHeight();
@@ -682,6 +728,19 @@ inline int mirrorIndex(int index, int maxVal) {
 }
 
 void Filter::applyEdgeDetection(Image& img, std::string type) {
+    /**
+     * @brief Applies an edge detection filter to an image.
+     *
+     * Supports Sobel, Prewitt, Scharr, and Roberts Cross operators to detect edges.
+     * Converts the image to grayscale before applying the filter.
+     *
+     * @param img The input image (modified in place).
+     * @param type The edge detection type ("Sobel", "Prewitt", "Scharr", "RobertsCross").
+     *
+     * @note The output is a single-channel grayscale image representing edge magnitudes.
+     * @warning Prints an error if an invalid type is provided.
+     */
+
     std::cout << "Applying edge detection filter: " << type << std::endl;
 
     int kernelSize = 3;  // default for 3x3 kernels
@@ -1130,6 +1189,17 @@ void Filter::applyGaussianBlur1DZ(Volume& vol, Volume& tempVol, const std::vecto
  *                             IMAGE SHARPENING FILTER
  *============================================================================*/
 void Filter::applySharpening(Image& img) {
+    /**
+     * @brief Applies a sharpening filter to an image using a 3x3 Laplacian kernel.
+     *
+     * Enhances edges by applying a convolution-based sharpening filter.
+     * Supports grayscale (1-channel), RGB (3-channel), and RGBA (4-channel) images.
+     * The alpha channel (if present) remains unchanged.
+     *
+     * @param img The input image to be sharpened (modified in place).
+     * @note Only supports 1, 3, or 4 channels. Prints an error if unsupported.
+     */
+
     // Get image information
     unsigned char* data = img.getData();
     int width = img.getWidth();
