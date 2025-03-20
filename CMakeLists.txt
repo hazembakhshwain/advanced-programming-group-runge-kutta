@@ -69,3 +69,8 @@ add_executable(RunAllTests
     src/Slice.cpp
 )
 
+# Ensure the test image output directory exists
+add_custom_target(CreateTestImagesDir ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/test/images
+    COMMENT "Creating directory: ${CMAKE_BINARY_DIR}/test/images"
+)
